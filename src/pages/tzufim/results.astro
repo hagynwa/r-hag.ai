@@ -1,0 +1,1342 @@
+---
+import SurveyLayout from '../../layouts/SurveyLayout.astro';
+import { sections, SURVEY_ENDPOINT } from '../../data/tzufim-survey';
+
+const schema = { endpoint: SURVEY_ENDPOINT, sections };
+---
+
+<SurveyLayout
+  title="תוצאות השאלון · סדנת סוכני AI צופים"
+  description="לוח תוצאות פרטי לשאלון הצרכים של סדנת סוכני ה-AI."
+  path="/tzufim/results/"
+>
+  <script is:inline type="application/json" id="schema" set:html={JSON.stringify(schema)} />
+
+  <main id="main" class="container dash">
+    <!-- Lock screen -->
+    <section class="card lock" id="lock">
+      <div class="lock-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+      </div>
+      <h1>תוצאות השאלון</h1>
+      <p>סדנת סוכני AI · קהילת העסקים צופים. הכניסה עם מפתח הגישה שהגדרת ב-Apps Script.</p>
+      <form id="lockForm" class="lock-form">
+        <input class="field" type="password" id="keyInput" placeholder="מפתח גישה" autocomplete="current-password" dir="ltr" required />
+        <button class="btn btn-primary" type="submit">כניסה</button>
+      </form>
+      <p class="lock-error" id="lockError" role="alert" hidden></p>
+      <button class="btn btn-link" type="button" id="demoBtn">או: תצוגה עם נתוני דוגמה</button>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="board" hidden>
+      <div class="demo-banner" id="demoBanner" hidden>
+        <strong>נתוני דוגמה.</strong> כך ייראה הלוח כשיגיעו תשובות אמיתיות. <button type="button" class="link" id="exitDemo">יציאה מהדוגמה</button>
+      </div>
+
+      <header class="board-head">
+        <div>
+          <p class="eyebrow">סדנת סוכני AI · צופים</p>
+          <h1>תוצאות השאלון</h1>
+          <p class="updated" id="updated"></p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-ghost sm" type="button" id="refreshBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg>
+            רענון
+          </button>
+          <button class="btn btn-ghost sm" type="button" id="csvBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
+            ייצוא לאקסל
+          </button>
+          <a class="btn btn-ghost sm" href="/tzufim/" target="_blank" rel="noopener">לשאלון</a>
+          <button class="btn btn-link sm" type="button" id="logoutBtn">יציאה</button>
+        </div>
+      </header>
+
+      <div class="filters" role="group" aria-label="סינון">
+        <label>תחום
+          <select id="fField"><option value="">הכול</option></select>
+        </label>
+        <label>גודל עסק
+          <select id="fSize"><option value="">הכול</option></select>
+        </label>
+        <label>סיכוי הרשמה
+          <select id="fLikely">
+            <option value="">הכול</option>
+            <option value="4">4–5 (חמים)</option>
+            <option value="3">3 ומטה</option>
+          </select>
+        </label>
+        <span class="f-count" id="fCount"></span>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" class="tab on" data-tab="summary" aria-selected="true">סיכום</button>
+        <button role="tab" class="tab" data-tab="open" aria-selected="false">תשובות פתוחות</button>
+        <button role="tab" class="tab" data-tab="people" aria-selected="false">משיבים</button>
+      </nav>
+
+      <div class="tab-panel" data-panel="summary">
+        <div class="kpis" id="kpis"></div>
+        <div class="insights card" id="insights"></div>
+        <div class="charts" id="charts"></div>
+      </div>
+      <div class="tab-panel" data-panel="open" hidden>
+        <div id="openAnswers"></div>
+      </div>
+      <div class="tab-panel" data-panel="people" hidden>
+        <div class="card table-wrap"><table class="people" id="peopleTable"></table></div>
+      </div>
+      <p class="empty card" id="empty" hidden>עדיין אין תשובות שמתאימות לסינון. שתפו את הקישור <span dir="ltr">r-hag.ai/tzufim</span> בקבוצת הקהילה.</p>
+    </section>
+  </main>
+
+  <dialog class="person" id="personDlg">
+    <div class="dlg-head">
+      <h2 id="dlgTitle"></h2>
+      <button type="button" class="x" id="dlgClose" aria-label="סגירה">✕</button>
+    </div>
+    <div class="dlg-body" id="dlgBody"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-link sm danger" id="dlgDelete">מחיקת תשובה (למשל בדיקה)</button>
+    </div>
+  </dialog>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+</SurveyLayout>
+
+<script>
+  type Option = { id: string; label: string; hint?: string };
+  type Q = {
+    id: string;
+    type: 'text' | 'textarea' | 'single' | 'multi' | 'scale' | 'matrix';
+    title: string;
+    options?: Option[];
+    rows?: Option[];
+    levels?: Option[];
+    min?: number;
+    max?: number;
+    minLabel?: string;
+    maxLabel?: string;
+    other?: boolean;
+  };
+  type Section = { id: string; title: string; questions: Q[] };
+  type Resp = { id: string; submittedAt: string; answers: Record<string, any> };
+
+  const schema = JSON.parse(document.getElementById('schema')!.textContent!) as { endpoint: string; sections: Section[] };
+  const Qs: Q[] = schema.sections.flatMap((s) => s.questions);
+  const Qmap = Object.fromEntries(Qs.map((q) => [q.id, q])) as Record<string, Q>;
+  const KEY_STORE = 'tzufim-results-key';
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  let all: Resp[] = [];
+  let demo = false;
+  let key = '';
+
+  const esc = (s: unknown) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0);
+  const label = (q: Q, v: string) => (v === '__other' ? 'אחר' : q.options?.find((o) => o.id === v)?.label ?? v);
+  const fmtDate = (s: string) => {
+    const d = new Date(s);
+    return isNaN(+d) ? '' : d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }) + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  // ---- Loading -------------------------------------------------------------
+  async function load(k: string): Promise<void> {
+    if (!schema.endpoint) throw new Error('השאלון עוד לא מחובר ל-Google Sheets (SURVEY_ENDPOINT ריק). בינתיים אפשר לראות נתוני דוגמה.');
+    const res = await fetch(`${schema.endpoint}?key=${encodeURIComponent(k)}&t=${Date.now()}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error === 'unauthorized' ? 'מפתח שגוי' : data.error || 'שגיאה בטעינה');
+    all = (data.responses as Resp[]).sort((a, b) => +new Date(b.submittedAt) - +new Date(a.submittedAt));
+  }
+
+  async function enter(k: string) {
+    const err = $('lockError');
+    err.hidden = true;
+    try {
+      await load(k);
+      key = k;
+      demo = false;
+      try {
+        localStorage.setItem(KEY_STORE, k);
+      } catch {}
+      openBoard();
+    } catch (e) {
+      err.textContent = (e as Error).message || 'לא הצלחתי לטעון';
+      err.hidden = false;
+    }
+  }
+
+  function openBoard() {
+    $('lock').hidden = true;
+    $('board').hidden = false;
+    $('demoBanner').hidden = !demo;
+    $('updated').textContent = `עודכן ${fmtDate(new Date().toISOString())} · ${all.length} תשובות בסך הכול`;
+    fillFilters();
+    render();
+  }
+
+  $('lockForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    enter(($('keyInput') as HTMLInputElement).value.trim());
+  });
+  $('demoBtn').addEventListener('click', () => {
+    demo = true;
+    all = demoData();
+    openBoard();
+  });
+  $('exitDemo').addEventListener('click', logout);
+  $('logoutBtn').addEventListener('click', logout);
+  function logout() {
+    try {
+      localStorage.removeItem(KEY_STORE);
+    } catch {}
+    location.reload();
+  }
+  $('refreshBtn').addEventListener('click', async () => {
+    if (demo) return;
+    const b = $('refreshBtn') as HTMLButtonElement;
+    b.disabled = true;
+    try {
+      await load(key);
+      openBoard();
+    } finally {
+      b.disabled = false;
+    }
+  });
+
+  // ---- Filters ---------------------------------------------------------------
+  function fillFilters() {
+    const fill = (sel: HTMLSelectElement, q: Q) => {
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">הכול</option>' + (q.options || []).map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('') + (q.other ? '<option value="__other">אחר</option>' : '');
+      sel.value = cur;
+    };
+    fill($('fField') as HTMLSelectElement, Qmap.field);
+    fill($('fSize') as HTMLSelectElement, Qmap.size);
+  }
+  ['fField', 'fSize', 'fLikely'].forEach((id) => $(id).addEventListener('change', render));
+
+  function filtered(): Resp[] {
+    const f = ($('fField') as HTMLSelectElement).value;
+    const s = ($('fSize') as HTMLSelectElement).value;
+    const l = ($('fLikely') as HTMLSelectElement).value;
+    return all.filter((r) => {
+      const a = r.answers;
+      if (f && a.field !== f) return false;
+      if (s && a.size !== s) return false;
+      if (l === '4' && !(a.likelihood >= 4)) return false;
+      if (l === '3' && !(a.likelihood <= 3)) return false;
+      return true;
+    });
+  }
+
+  // ---- Tabs -------------------------------------------------------------------
+  document.querySelectorAll<HTMLButtonElement>('.tab').forEach((t) =>
+    t.addEventListener('click', () => {
+      document.querySelectorAll<HTMLButtonElement>('.tab').forEach((x) => {
+        x.classList.toggle('on', x === t);
+        x.setAttribute('aria-selected', String(x === t));
+      });
+      document.querySelectorAll<HTMLElement>('.tab-panel').forEach((p) => (p.hidden = p.dataset.panel !== t.dataset.tab));
+    }),
+  );
+
+  // ---- Aggregation -------------------------------------------------------------
+  function counts(rs: Resp[], q: Q) {
+    const c = new Map<string, number>();
+    let answered = 0;
+    for (const r of rs) {
+      const v = r.answers[q.id];
+      if (v == null || (Array.isArray(v) && !v.length)) continue;
+      answered++;
+      for (const x of Array.isArray(v) ? v : [v]) c.set(String(x), (c.get(String(x)) || 0) + 1);
+    }
+    return { c, answered };
+  }
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  function medianOption(rs: Resp[], q: Q): string {
+    const idx = rs.map((r) => q.options!.findIndex((o) => o.id === r.answers[q.id])).filter((i) => i >= 0).sort((a, b) => a - b);
+    if (!idx.length) return '–';
+    return q.options![idx[Math.floor((idx.length - 1) / 2)]].label;
+  }
+  function top(rs: Resp[], q: Q, n = 1) {
+    const { c, answered } = counts(rs, q);
+    return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ label: label(q, k), n: v, p: pct(v, answered) }));
+  }
+
+  // ---- Rendering ------------------------------------------------------------------
+  const ORDINAL = new Set(['size', 'years', 'hours', 'price_workshop', 'laptop', 'code', 'depth', 'format', 'location']);
+
+  function render() {
+    const rs = filtered();
+    $('fCount').textContent = rs.length === all.length ? `${rs.length} משיבים` : `${rs.length} מתוך ${all.length}`;
+    $('empty').hidden = rs.length > 0;
+    document.querySelectorAll<HTMLElement>('.tab-panel').forEach((p) => p.classList.toggle('blank', !rs.length));
+    renderKpis(rs);
+    renderInsights(rs);
+    renderCharts(rs);
+    renderOpen(rs);
+    renderPeople(rs);
+  }
+
+  function renderKpis(rs: Resp[]) {
+    const comfort = mean(rs.map((r) => r.answers.ai_comfort).filter((x) => typeof x === 'number'));
+    const likely = rs.map((r) => r.answers.likelihood).filter((x) => typeof x === 'number');
+    const warm = likely.filter((x) => x >= 4).length;
+    const tiles = [
+      { k: 'משיבים', v: String(rs.length), s: rs.length ? `אחרון: ${fmtDate(rs[0].submittedAt)}` : '' },
+      { k: 'נוחות עם AI', v: comfort ? comfort.toFixed(1) : '–', u: '/5', s: 'ממוצע, 1 = בכלל לא' },
+      { k: 'סיכוי להירשם', v: likely.length ? `${pct(warm, likely.length)}%` : '–', s: `${warm} ענו 4–5 מתוך 5` },
+      { k: 'מחיר חציוני', v: medianOption(rs, Qmap.price_workshop), s: 'לסדנה מלאה, למשתתף' },
+      { k: 'זמן על משימות חוזרות', v: medianOption(rs.filter((r) => r.answers.hours !== 'unknown'), Qmap.hours), u: ' ש׳/שבוע', s: 'חציון' },
+    ];
+    $('kpis').innerHTML = tiles
+      .map((t) => `<div class="kpi card"><span class="kpi-k">${esc(t.k)}</span><span class="kpi-v">${esc(t.v)}${t.u ? `<small>${esc(t.u)}</small>` : ''}</span><span class="kpi-s">${esc(t.s)}</span></div>`)
+      .join('');
+  }
+
+  function renderInsights(rs: Resp[]) {
+    if (!rs.length) {
+      $('insights').innerHTML = '';
+      return;
+    }
+    const line = (title: string, items: { label: string; p: number }[]) =>
+      items.length ? `<li><span class="in-k">${esc(title)}</span><span class="in-v">${items.map((i) => `<b>${esc(i.label)}</b> <em>${i.p}%</em>`).join(' · ')}</span></li>` : '';
+    const toolsQ = Qmap.tools;
+    const used = toolsQ.rows!.map((row) => {
+      const vals = rs.map((r) => r.answers.tools?.[row.id]).filter(Boolean);
+      return { label: row.label, p: pct(vals.filter((v) => v === 'tried' || v === 'regular').length, vals.length) };
+    }).sort((a, b) => b.p - a.p);
+    $('insights').innerHTML = `
+      <h2>במבט אחד</h2>
+      <ul>
+        ${line('הכאב הכי נפוץ', top(rs, Qmap.time_sinks, 3))}
+        ${line('המטרות המובילות', top(rs, Qmap.goals, 3))}
+        ${line('סגנון סדנה מועדף', top(rs, Qmap.depth, 1))}
+        ${line('מבנה מועדף', top(rs, Qmap.format, 1))}
+        ${line('מיקום', top(rs, Qmap.location, 1))}
+        ${line('זמנים שמתאימים', top(rs, Qmap.when, 2))}
+        ${line('כלים שהכי הרבה ניסו', used.slice(0, 3))}
+        ${line('הכלים הכי פחות מוכרים', used.slice(-3).reverse())}
+      </ul>`;
+  }
+
+  function barList(q: Q, rs: Resp[]) {
+    const { c, answered } = counts(rs, q);
+    let opts = [...(q.options || []), ...(q.other ? [{ id: '__other', label: 'אחר' }] : [])];
+    if (!ORDINAL.has(q.id)) opts = opts.sort((a, b) => (c.get(b.id) || 0) - (c.get(a.id) || 0));
+    const maxN = Math.max(1, ...opts.map((o) => c.get(o.id) || 0));
+    const rows = opts
+      .map((o) => {
+        const n = c.get(o.id) || 0;
+        const p = pct(n, answered);
+        return `<li class="bar-row${n ? '' : ' zero'}" data-tip="${esc(o.label)}: ${n} (${p}%)">
+          <span class="bar-label">${esc(o.label)}</span>
+          <span class="bar-track"><span class="bar" style="width:${(n / maxN) * 100}%"></span></span>
+          <span class="bar-val">${n ? `${p}%` : '–'}<small>${n ? n : ''}</small></span>
+        </li>`;
+      })
+      .join('');
+    const others = rs.map((r) => r.answers[`${q.id}__other`]).filter(Boolean);
+    return `<ol class="bars">${rows}</ol>${others.length ? `<p class="others"><b>״אחר״:</b> ${others.map(esc).join(' · ')}</p>` : ''}`;
+  }
+
+  function scaleChart(q: Q, rs: Resp[]) {
+    const vals = rs.map((r) => r.answers[q.id]).filter((x) => typeof x === 'number') as number[];
+    const n = vals.length;
+    const steps = Array.from({ length: q.max! - q.min! + 1 }, (_, i) => q.min! + i);
+    const maxN = Math.max(1, ...steps.map((s) => vals.filter((v) => v === s).length));
+    return `<div class="scale-sum"><span class="avg">${n ? mean(vals).toFixed(1) : '–'}</span><span>ממוצע מתוך ${q.max}</span></div>
+      <div class="cols">${steps
+        .map((s) => {
+          const k = vals.filter((v) => v === s).length;
+          return `<div class="col" data-tip="${s}: ${k} (${pct(k, n)}%)"><span class="col-v">${k || ''}</span><span class="col-bar" style="height:${(k / maxN) * 100}%"></span><span class="col-l">${s}</span></div>`;
+        })
+        .join('')}</div>
+      <div class="scale-ends"><span>${esc(q.minLabel)}</span><span>${esc(q.maxLabel)}</span></div>`;
+  }
+
+  function matrixChart(q: Q, rs: Resp[]) {
+    const lv = q.levels!;
+    const rows = q.rows!.map((row) => {
+      const vals = rs.map((r) => r.answers[q.id]?.[row.id]).filter(Boolean) as string[];
+      const cnt = lv.map((l) => vals.filter((v) => v === l.id).length);
+      return { row, cnt, n: vals.length, score: cnt[2] + cnt[3] * 2 + cnt[1] * 0.1 };
+    }).sort((a, b) => b.score - a.score);
+    const legend = lv.map((l, i) => `<span class="lg"><i class="sw s${i}"></i>${esc(l.label)}</span>`).join('');
+    return `<div class="legend">${legend}</div>
+      <ol class="stack-list">${rows
+        .map(({ row, cnt, n }) => `<li class="stack-row">
+          <span class="bar-label" dir="auto">${esc(row.label)}</span>
+          <span class="stack">${cnt
+            .map((k, i) => (k ? `<span class="seg s${i}" style="flex:${k}" data-tip="${esc(row.label)} · ${esc(lv[i].label)}: ${k} (${pct(k, n)}%)">${pct(k, n) >= 12 ? pct(k, n) + '%' : ''}</span>` : ''))
+            .join('') || '<span class="seg-empty"></span>'}</span>
+          <span class="bar-val">${pct(cnt[2] + cnt[3], n)}%<small>ניסו</small></span>
+        </li>`)
+        .join('')}</ol>`;
+  }
+
+  function renderCharts(rs: Resp[]) {
+    const html = schema.sections
+      .map((s) => {
+        const cards = s.questions
+          .filter((q) => ['single', 'multi', 'scale', 'matrix'].includes(q.type))
+          .map((q) => {
+            const answered = rs.filter((r) => r.answers[q.id] != null).length;
+            const body = q.type === 'scale' ? scaleChart(q, rs) : q.type === 'matrix' ? matrixChart(q, rs) : barList(q, rs);
+            const wide = q.type === 'matrix' || (q.options && q.options.length > 6);
+            return `<article class="chart card${wide ? ' wide' : ''}"><header><h3>${esc(q.title)}</h3><span class="n">${answered} ענו${q.type === 'multi' ? ' · אפשר כמה' : ''}</span></header>${body}</article>`;
+          })
+          .join('');
+        return cards ? `<h2 class="sec-title">${esc(s.title)}</h2><div class="chart-grid">${cards}</div>` : '';
+      })
+      .join('');
+    $('charts').innerHTML = html;
+  }
+
+  function personName(r: Resp) {
+    return r.answers.name || 'ללא שם';
+  }
+  function fieldLabel(r: Resp) {
+    const f = r.answers.field;
+    return f === '__other' ? r.answers.field__other || 'אחר' : label(Qmap.field, f);
+  }
+
+  function renderOpen(rs: Resp[]) {
+    const qs = Qs.filter((q) => q.type === 'textarea');
+    $('openAnswers').innerHTML = qs
+      .map((q) => {
+        const items = rs.filter((r) => r.answers[q.id]);
+        return `<section class="open-q"><header><h3>${esc(q.title)}</h3><span class="n">${items.length} תשובות</span></header>
+          ${items.length ? `<div class="quotes">${items
+            .map((r) => `<blockquote class="card quote" data-id="${esc(r.id)}"><p>${esc(r.answers[q.id])}</p><footer><b>${esc(personName(r))}</b>${r.answers.field ? `<span class="chip">${esc(fieldLabel(r))}</span>` : ''}</footer></blockquote>`)
+            .join('')}</div>` : '<p class="muted">אין עדיין תשובות לשאלה הזו.</p>'}</section>`;
+      })
+      .join('');
+  }
+
+  function renderPeople(rs: Resp[]) {
+    const head = ['שם', 'עסק', 'תחום', 'גודל', 'נוחות AI', 'סיכוי', 'מחיר', 'טלפון', 'נשלח'];
+    $('peopleTable').innerHTML = `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rs
+      .map((r) => {
+        const a = r.answers;
+        const phone = String(a.phone || '');
+        const wa = phone.replace(/\D/g, '').replace(/^0/, '972');
+        return `<tr data-id="${esc(r.id)}" tabindex="0">
+          <td><b>${esc(personName(r))}</b></td>
+          <td class="clip">${esc(a.business || '')}</td>
+          <td>${esc(a.field ? fieldLabel(r) : '')}</td>
+          <td>${esc(a.size ? label(Qmap.size, a.size) : '')}</td>
+          <td class="num">${a.ai_comfort ?? ''}</td>
+          <td class="num"><span class="lk lk${a.likelihood ?? 0}">${a.likelihood ?? ''}</span></td>
+          <td>${esc(a.price_workshop ? label(Qmap.price_workshop, a.price_workshop) : '')}</td>
+          <td dir="ltr">${phone ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" data-stop>${esc(phone)}</a>` : ''}</td>
+          <td class="muted">${fmtDate(r.submittedAt)}</td>
+        </tr>`;
+      })
+      .join('')}</tbody>`;
+  }
+
+  // ---- Person dialog ---------------------------------------------------------------
+  const dlg = $('personDlg') as HTMLDialogElement;
+  let openId = '';
+  function answerText(q: Q, a: Record<string, any>): string {
+    const v = a[q.id];
+    if (v == null || v === '') return '<span class="muted">—</span>';
+    const other = a[`${q.id}__other`] ? ` (${esc(a[`${q.id}__other`])})` : '';
+    if (q.type === 'single') return esc(label(q, v)) + (v === '__other' ? other : '');
+    if (q.type === 'multi') return (v as string[]).map((x) => `<span class="chip">${esc(label(q, x))}${x === '__other' ? other : ''}</span>`).join(' ');
+    if (q.type === 'scale') return `<b>${v}</b> / ${q.max}`;
+    if (q.type === 'matrix')
+      return `<div class="mini-matrix">${q.rows!.map((row) => `<span>${esc(row.label)}</span><span class="lvl l-${esc(v[row.id] || '')}">${esc(q.levels!.find((l) => l.id === v[row.id])?.label || '—')}</span>`).join('')}</div>`;
+    return esc(v).replace(/\n/g, '<br>');
+  }
+  function openPerson(id: string) {
+    const r = all.find((x) => x.id === id);
+    if (!r) return;
+    openId = id;
+    $('dlgTitle').textContent = personName(r);
+    $('dlgBody').innerHTML = schema.sections
+      .map((s) => `<h3>${esc(s.title)}</h3><dl>${s.questions.map((q) => `<dt>${esc(q.title)}</dt><dd>${answerText(q, r.answers)}</dd>`).join('')}</dl>`)
+      .join('') + `<p class="muted small">נשלח ${fmtDate(r.submittedAt)}</p>`;
+    dlg.showModal();
+  }
+  $('peopleTable').addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('[data-stop]')) return;
+    const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-id]');
+    if (tr) openPerson(tr.dataset.id!);
+  });
+  $('peopleTable').addEventListener('keydown', (e) => {
+    const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-id]');
+    if (tr && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      openPerson(tr.dataset.id!);
+    }
+  });
+  $('openAnswers').addEventListener('click', (e) => {
+    const q = (e.target as HTMLElement).closest<HTMLElement>('.quote');
+    if (q) openPerson(q.dataset.id!);
+  });
+  $('dlgClose').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+  $('dlgDelete').addEventListener('click', async () => {
+    if (!confirm('למחוק את התשובה הזו לצמיתות מהגיליון?')) return;
+    if (!demo) {
+      const res = await fetch(schema.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'delete', key, id: openId }),
+      });
+      const d = await res.json().catch(() => ({ ok: false }));
+      if (!d.ok) return alert('המחיקה נכשלה');
+    }
+    all = all.filter((r) => r.id !== openId);
+    dlg.close();
+    openBoard();
+  });
+
+  // ---- Tooltip -------------------------------------------------------------------------
+  const tip = $('tip');
+  document.addEventListener('pointermove', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-tip]');
+    if (!t || !$('board').contains(t)) {
+      tip.hidden = true;
+      return;
+    }
+    tip.textContent = t.dataset.tip!;
+    tip.hidden = false;
+    const w = tip.offsetWidth;
+    tip.style.left = `${Math.min(Math.max(8, e.clientX - w / 2), innerWidth - w - 8)}px`;
+    tip.style.top = `${e.clientY - tip.offsetHeight - 14}px`;
+  });
+
+  // ---- CSV -------------------------------------------------------------------------------
+  $('csvBtn').addEventListener('click', () => {
+    const rs = filtered();
+    const cols: { h: string; get: (a: Record<string, any>, r: Resp) => string }[] = [
+      { h: 'נשלח', get: (_a, r) => fmtDate(r.submittedAt) },
+    ];
+    for (const q of Qs) {
+      if (q.type === 'matrix') {
+        for (const row of q.rows!) cols.push({ h: `${row.label}`, get: (a) => q.levels!.find((l) => l.id === a[q.id]?.[row.id])?.label || '' });
+      } else {
+        cols.push({
+          h: q.title,
+          get: (a) => {
+            const v = a[q.id];
+            if (v == null) return '';
+            if (q.type === 'single') return label(q, v);
+            if (q.type === 'multi') return (v as string[]).map((x) => label(q, x)).join('; ');
+            return String(v);
+          },
+        });
+        if (q.other) cols.push({ h: `${q.title} – אחר`, get: (a) => a[`${q.id}__other`] || '' });
+      }
+    }
+    const cell = (s: string) => `"${String(s).replace(/"/g, '""')}"`;
+    const csv = [cols.map((c) => cell(c.h)).join(','), ...rs.map((r) => cols.map((c) => cell(c.get(r.answers, r))).join(','))].join('\r\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `tzufim-survey-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // ---- Demo data ---------------------------------------------------------------------------
+  function demoData(): Resp[] {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
+    const pickW = (ids: string[], w: number[]) => {
+      let x = rnd() * w.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < ids.length; i++) if ((x -= w[i]) < 0) return ids[i];
+      return ids[0];
+    };
+    const some = (ids: string[], n: number, w?: number[]) => {
+      const out = new Set<string>();
+      while (out.size < n) out.add(w ? pickW(ids, w) : pick(ids));
+      return [...out];
+    };
+    const people = [
+      ['מיכל לוי', 'סטודיו מיכל – עיצוב פנים', 'creative'], ['יוסי כהן', 'כהן שיפוצים', 'trades'], ['רונית אברהם', 'קליניקה לרפלקסולוגיה', 'health'],
+      ['אבי מזרחי', 'ייעוץ מס ומשכנתאות', 'finance'], ['נועה פרץ', 'אימון זוגי', 'education'], ['דני שפירא', 'חנות תבלינים אונליין', 'retail'],
+      ['שירה גולן', 'צלמת אירועים', 'events'], ['איתי ברק', 'פרילנסר פיתוח Web', 'tech'], ['תמר אלון', 'הנהלת חשבונות לעסקים קטנים', 'finance'],
+      ['עמית רז', 'יועץ ארגוני', 'professional'], ['הילה דוד', 'מורה פרטית למתמטיקה', 'education'], ['גיל נחום', 'תיווך נדל״ן באזור השרון', 'realestate'],
+      ['ליאת חזן', 'קייטרינג ביתי', 'events'], ['אורי סלע', 'חשמלאי מוסמך', 'trades'], ['מאיה בן דוד', 'שיווק דיגיטלי לעסקים', 'creative'],
+      ['רועי אשכנזי', 'ביטוח ופנסיה', 'finance'], ['ענבל קרמר', 'פיזיותרפיה', 'health'], ['נתן וייס', 'ייעוץ IT', 'tech'],
+    ];
+    const dreams = [
+      'שכל פנייה בוואטסאפ תקבל מענה ראשוני, תשאל כמה שאלות ותקבע לי שיחה ביומן',
+      'להפיק הצעת מחיר מסודרת מתוך הקלטה קולית שלי אחרי פגישה עם לקוח',
+      'לכתוב פוסטים לאינסטגרם ולפייסבוק פעם בשבוע, בסגנון שלי',
+      'מעקב אחרי לקוחות שלא שילמו ותזכורות מנומסות',
+      'סיכום אוטומטי של פגישות ושליחת משימות ללקוח',
+      'לענות על שאלות חוזרות של לקוחות על מחירים, זמינות ושעות',
+      'להוציא חשבוניות ולהתאים אותן לתשלומים בבנק',
+      'לסנן לידים ולדעת למי להתקשר קודם',
+    ];
+    const bottlenecks = ['אין לי זמן לשיווק', 'הכול בראש שלי, אין סדר', 'קשה להביא לקוחות חדשים מחוץ ליישוב', 'אני עושה הכול לבד', 'הניירת אוכלת לי את הערבים'];
+    const successes = ['שאצא עם בוט שעובד באמת ואדע לתחזק אותו', 'שאבין מה אפשר ומה לא, בלי באזז', 'שאחסוך לפחות 3 שעות בשבוע', 'שיהיה לי תהליך אחד אוטומטי מקצה לקצה'];
+    const T = Qmap.tools.rows!.map((r) => r.id);
+    const familiarity: Record<string, number[]> = {
+      chatgpt: [1, 2, 8, 9], gpts: [4, 5, 5, 2], claude: [4, 6, 4, 2], claude_code: [11, 5, 2, 0.5], gemini: [3, 5, 6, 3], notebooklm: [9, 5, 3, 1],
+      copilot: [5, 6, 4, 1], n8n: [10, 5, 2, 0.6], make_zapier: [8, 5, 3, 1], vibe: [9, 5, 3, 0.6], whatsapp_bot: [5, 7, 4, 1],
+    };
+    const now = Date.now();
+    return people.map(([name, business, field], i) => {
+      const comfort = Math.max(1, Math.min(5, Math.round(1.5 + rnd() * 3.2)));
+      const tools: Record<string, string> = {};
+      T.forEach((t) => (tools[t] = pickW(['none', 'heard', 'tried', 'regular'], familiarity[t].map((w, j) => w * (j >= 2 ? comfort / 3 : 1)))));
+      const a: Record<string, any> = {
+        name, business, field,
+        size: pickW(['solo', '2-5', '6-15', '16+'], [10, 6, 2, 0.5]),
+        years: pickW(['new', '1-3', '3-10', '10+'], [1, 3, 5, 3]),
+        time_sinks: some(['whatsapp', 'scheduling', 'leads', 'quotes', 'content', 'docs', 'research', 'reports', 'service', 'admin'], 2 + Math.floor(rnd() * 3), [9, 6, 6, 7, 8, 5, 2, 3, 3, 4]),
+        hours: pickW(['<2', '2-5', '5-10', '10-20', '20+', 'unknown'], [1, 5, 7, 4, 1, 2]),
+        dream_task: pick(dreams),
+        goals: some(['understand', 'build_own', 'save_time', 'sales', 'service', 'content', 'connect', 'tools_map'], 2 + Math.floor(rnd() * 2), [4, 9, 8, 5, 3, 4, 3, 5]),
+        depth: pickW(['inspire', 'guided', 'deep'], [2, 6, 5]),
+        ai_comfort: comfort,
+        tools,
+        code: pickW(['no_code', 'willing', 'some', 'dev'], [5, 8, 3, 1.5]),
+        stack: some(['google', 'microsoft', 'wa_business', 'crm', 'invoicing', 'site', 'canva', 'booking', 'notion', 'paper'], 2 + Math.floor(rnd() * 3), [9, 3, 8, 3, 6, 4, 5, 2, 2, 3]),
+        blockers: some(['time', 'where', 'tech', 'trust', 'privacy', 'cost', 'tried'], 1 + Math.floor(rnd() * 2), [8, 7, 4, 3, 3, 2, 3]),
+        format: pickW(['one_long', 'series', 'intro_then'], [5, 6, 3]),
+        location: pickW(['frontal', 'zoom', 'either'], [8, 1.5, 3]),
+        when: some(['morning', 'noon', 'evening', 'friday'], 1 + Math.floor(rnd() * 2), [4, 2, 8, 4]),
+        laptop: pickW(['yes', 'no', 'tablet'], [10, 1, 1]),
+        price_workshop: pickW(['0-250', '250-500', '500-800', '800-1200', '1200-2000', '2000+'], [2, 6, 6, 3, 1, 0.4]),
+        followup: some(['personal', 'done_for_you', 'community', 'none'], 1 + Math.floor(rnd() * 2), [6, 3, 7, 2]),
+        decision: some(['price', 'timing', 'relevance', 'outcome', 'group', 'people'], 2, [6, 7, 4, 7, 3, 2]),
+        likelihood: pickW(['2', '3', '4', '5'], [1, 3, 6, 4]) as unknown as number,
+        phone: `05${Math.floor(rnd() * 9)}-${String(Math.floor(1000000 + rnd() * 8999999))}`,
+      };
+      a.likelihood = Number(a.likelihood);
+      if (rnd() > 0.45) a.bottleneck = pick(bottlenecks);
+      if (rnd() > 0.5) a.success = pick(successes);
+      if (a.followup.includes('none')) a.followup = ['none'];
+      if (i === 4) { a.time_sinks.push('__other'); a.time_sinks__other = 'הכנת מצגות ללקוחות'; }
+      return { id: `demo-${i}`, submittedAt: new Date(now - i * 3.7 * 3600e3).toISOString(), answers: a };
+    });
+  }
+
+  // ---- Boot ------------------------------------------------------------------------------------
+  if (new URLSearchParams(location.search).has('demo')) {
+    demo = true;
+    all = demoData();
+    openBoard();
+  } else {
+    try {
+      const k = localStorage.getItem(KEY_STORE);
+      if (k) enter(k);
+    } catch {}
+  }
+</script>
+
+<style>
+  .dash {
+    padding-block: clamp(1.5rem, 4vw, 2.5rem) 4rem;
+  }
+
+  /* Lock */
+  .lock {
+    max-width: 460px;
+    margin: clamp(2rem, 8vw, 5rem) auto;
+    padding: 2.2rem;
+    text-align: center;
+    box-shadow: var(--shadow-md);
+  }
+  .lock-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 1rem;
+    border-radius: 16px;
+    background: var(--grad);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lock h1 {
+    font-size: 1.7rem;
+    margin-bottom: 0.4rem;
+  }
+  .lock p {
+    color: var(--text-2);
+    font-size: 0.95rem;
+  }
+  .lock-form {
+    display: flex;
+    gap: 0.5rem;
+    margin: 1.4rem 0 0.6rem;
+  }
+  .lock-error {
+    color: #c2410c;
+    font-weight: 500;
+    font-size: 0.9rem;
+    margin-bottom: 0.4rem;
+  }
+  .field {
+    flex: 1;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 0.75rem 1.1rem;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .demo-banner {
+    margin-bottom: 1.2rem;
+    padding: 0.7rem 1rem;
+    border-radius: var(--radius);
+    background: var(--warm-soft);
+    color: var(--warm);
+    font-size: 0.92rem;
+  }
+  .link {
+    text-decoration: underline;
+    color: inherit;
+    font-weight: 600;
+  }
+
+  /* Head */
+  .board-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.4rem;
+  }
+  .board-head h1 {
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+  }
+  .updated {
+    color: var(--muted);
+    font-size: 0.86rem;
+    margin-top: 0.3rem;
+  }
+  .head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .btn.sm {
+    padding: 0.55rem 0.95rem;
+    font-size: 0.86rem;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 1rem;
+  }
+  .filters label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.86rem;
+    color: var(--text-2);
+    font-weight: 500;
+  }
+  .filters select {
+    font: inherit;
+    font-size: 0.88rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    max-width: 200px;
+  }
+  .f-count {
+    margin-inline-start: auto;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 0.7rem 1.1rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+  }
+  .tab.on {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  .tab-panel.blank {
+    display: none;
+  }
+
+  /* KPIs */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  :global(.kpi) {
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  :global(.kpi-k) {
+    font-size: 0.84rem;
+    color: var(--text-2);
+    font-weight: 500;
+  }
+  :global(.kpi-v) {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.6rem;
+    line-height: 1.15;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  :global(.kpi-v small) {
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  :global(.kpi-s) {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .insights {
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  :global(.insights h2) {
+    font-size: 1.1rem;
+    margin-bottom: 0.7rem;
+  }
+  :global(.insights ul) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 0.5rem 2rem;
+  }
+  :global(.insights li) {
+    display: flex;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+    padding-block: 0.35rem;
+    border-bottom: 1px dashed var(--border);
+  }
+  :global(.in-k) {
+    flex: none;
+    width: 9.5rem;
+    color: var(--muted);
+  }
+  :global(.in-v b) {
+    font-weight: 600;
+  }
+  :global(.in-v em) {
+    font-style: normal;
+    color: var(--accent-ink);
+    font-weight: 600;
+    font-size: 0.82rem;
+  }
+
+  /* Charts */
+  :global(.sec-title) {
+    font-size: 1.2rem;
+    margin: 2rem 0 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  :global(.sec-title::before) {
+    content: '';
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  :global(.chart-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+  :global(.chart) {
+    padding: 1.1rem 1.2rem 1.2rem;
+    min-width: 0;
+  }
+  :global(.chart.wide) {
+    grid-column: 1 / -1;
+  }
+  :global(.chart header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.9rem;
+  }
+  :global(.chart h3) {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  :global(.n) {
+    flex: none;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  :global(.bars),
+  :global(.stack-list) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  :global(.bar-row),
+  :global(.stack-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 3.6rem;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.88rem;
+    padding: 2px 0;
+  }
+  :global(.chart:not(.wide) .bar-row) {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 3.6rem;
+  }
+  :global(.bar-label) {
+    color: var(--text);
+    line-height: 1.3;
+  }
+  :global(.bar-row.zero .bar-label) {
+    color: var(--muted);
+  }
+  :global(.bar-track) {
+    height: 14px;
+    display: flex;
+  }
+  :global(.bar) {
+    height: 100%;
+    background: var(--accent);
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    min-width: 2px;
+    transition: width 0.4s ease;
+  }
+  :global(.bar-row.zero .bar) {
+    background: var(--border);
+  }
+  :global(.bar-row:hover .bar) {
+    filter: brightness(1.1);
+  }
+  :global(.bar-val) {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: end;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+  :global(.bar-val small) {
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  :global(.others) {
+    margin-top: 0.7rem;
+    font-size: 0.82rem;
+    color: var(--text-2);
+  }
+
+  :global(.scale-sum) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  :global(.scale-sum .avg) {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  :global(.cols) {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.6rem;
+    height: 150px;
+    align-items: end;
+    margin-top: 0.4rem;
+  }
+  :global(.col) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    text-align: center;
+    gap: 0.25rem;
+  }
+  :global(.col-bar) {
+    background: var(--accent);
+    border-radius: 4px 4px 0 0;
+    min-height: 2px;
+  }
+  :global(.col-v) {
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  :global(.col-l) {
+    font-size: 0.82rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border-strong);
+    padding-top: 0.25rem;
+  }
+  :global(.dash .scale-ends) {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+  }
+
+  /* Matrix (ordinal: sequential teal, light → dark) */
+  :global(.legend) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    font-size: 0.82rem;
+    color: var(--text-2);
+    margin-bottom: 0.8rem;
+  }
+  :global(.lg) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  :global(.sw) {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+  :global(.stack) {
+    display: flex;
+    height: 22px;
+    gap: 2px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  :global(.seg) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    min-width: 3px;
+  }
+  :global(.s0) {
+    background: #d5dde7;
+    color: #44566f;
+  }
+  :global(.s1) {
+    background: #9fdcd5;
+    color: #0b4f4a;
+  }
+  :global(.s2) {
+    background: #2ea69c;
+    color: #fff;
+  }
+  :global(.s3) {
+    background: #0c4f63;
+    color: #fff;
+  }
+  :global([data-theme='dark'] .s0) {
+    background: #243a5a;
+    color: #b8c6d8;
+  }
+  :global([data-theme='dark'] .s1) {
+    background: #1d5f6a;
+    color: #e9f0f8;
+  }
+  :global([data-theme='dark'] .s2) {
+    background: #29a99f;
+    color: #05202b;
+  }
+  :global([data-theme='dark'] .s3) {
+    background: #8ff0e6;
+    color: #05202b;
+  }
+  :global(.seg-empty) {
+    flex: 1;
+    background: var(--surface-2);
+  }
+
+  /* Open answers */
+  :global(.open-q) {
+    margin-bottom: 2rem;
+  }
+  :global(.open-q header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.8rem;
+  }
+  :global(.open-q h3) {
+    font-size: 1.1rem;
+  }
+  :global(.quotes) {
+    columns: 2 320px;
+    column-gap: 0.8rem;
+  }
+  :global(.quote) {
+    break-inside: avoid;
+    margin-bottom: 0.8rem;
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius);
+    cursor: pointer;
+    border-inline-start: 3px solid var(--accent);
+    transition: box-shadow 0.18s ease;
+  }
+  :global(.quote:hover) {
+    box-shadow: var(--shadow-sm);
+  }
+  :global(.quote p) {
+    font-size: 0.97rem;
+    line-height: 1.6;
+  }
+  :global(.quote footer) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+    font-size: 0.82rem;
+    color: var(--text-2);
+  }
+  :global(.chip) {
+    display: inline-block;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 0.78rem;
+    margin: 0.1rem 0;
+  }
+  :global(.muted) {
+    color: var(--muted);
+  }
+
+  /* People table */
+  .table-wrap {
+    overflow-x: auto;
+  }
+  :global(.people) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  :global(.people th) {
+    text-align: start;
+    font-weight: 600;
+    color: var(--text-2);
+    font-size: 0.8rem;
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+  :global(.people td) {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  :global(.people td.clip) {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :global(.people td.num) {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  :global(.people tbody tr) {
+    cursor: pointer;
+  }
+  :global(.people tbody tr:hover),
+  :global(.people tbody tr:focus-visible) {
+    background: var(--accent-soft);
+    outline: none;
+  }
+  :global(.people a) {
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+  :global(.lk) {
+    display: inline-flex;
+    width: 1.6rem;
+    height: 1.6rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: 700;
+    background: var(--surface-2);
+  }
+  :global(.lk4),
+  :global(.lk5) {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  .empty {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-2);
+  }
+
+  /* Dialog */
+  .person {
+    margin: auto;
+    width: min(720px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text);
+    padding: 0;
+    box-shadow: var(--shadow-lg);
+  }
+  .person::backdrop {
+    background: rgba(6, 25, 47, 0.55);
+    backdrop-filter: blur(3px);
+  }
+  .dlg-head {
+    position: sticky;
+    top: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.4rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 1;
+  }
+  .dlg-head h2 {
+    font-size: 1.3rem;
+  }
+  .x {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: var(--text-2);
+  }
+  .x:hover {
+    background: var(--surface-2);
+  }
+  .dlg-body {
+    padding: 0.4rem 1.4rem 1rem;
+  }
+  :global(.dlg-body h3) {
+    font-size: 0.95rem;
+    color: var(--accent-ink);
+    margin: 1.2rem 0 0.5rem;
+  }
+  :global(.dlg-body dl) {
+    display: grid;
+    gap: 0.25rem;
+  }
+  :global(.dlg-body dt) {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+  :global(.dlg-body dd) {
+    font-size: 0.94rem;
+  }
+  :global(.mini-matrix) {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 0.2rem 1.2rem;
+    font-size: 0.86rem;
+  }
+  :global(.lvl.l-tried),
+  :global(.lvl.l-regular) {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  :global(.lvl.l-none) {
+    color: var(--muted);
+  }
+  :global(.small) {
+    font-size: 0.8rem;
+    margin-top: 1rem;
+  }
+  .dlg-foot {
+    padding: 0.6rem 1.4rem 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .danger {
+    color: #c2410c;
+  }
+
+  .tip {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+    padding: 0.35rem 0.65rem;
+    border-radius: 8px;
+    background: var(--navy-deep);
+    color: #fff;
+    font-size: 0.8rem;
+    box-shadow: var(--shadow-md);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    :global(.chart-grid) {
+      grid-template-columns: 1fr;
+    }
+    :global(.bar-row),
+    :global(.stack-row),
+    :global(.chart:not(.wide) .bar-row) {
+      grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) 3rem;
+    }
+    :global(.in-k) {
+      width: 7.5rem;
+    }
+    :global(.insights ul) {
+      grid-template-columns: 1fr;
+    }
+    .f-count {
+      margin-inline-start: 0;
+      width: 100%;
+    }
+  }
+</style>

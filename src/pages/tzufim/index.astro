@@ -1,0 +1,997 @@
+---
+import SurveyLayout from '../../layouts/SurveyLayout.astro';
+import SurveyQuestion from '../../components/survey/SurveyQuestion.astro';
+import { sections, SURVEY_ENDPOINT } from '../../data/tzufim-survey';
+import { contact } from '../../data/experience';
+
+let counter = 0;
+const numbered = sections.map((s) => ({ ...s, questions: s.questions.map((q) => ({ q, n: ++counter })) }));
+const total = sections.length;
+---
+
+<SurveyLayout
+  title="סדנת סוכני AI · קהילת העסקים צופים"
+  description="שאלון קצר לפני הסדנה: מה מעסיק אתכם בעסק, מה תרצו לבנות, ואיך הסדנה תתאים בדיוק לכם."
+  path="/tzufim/"
+>
+  <main id="main">
+    <section class="intro">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="container intro-inner">
+        <p class="eyebrow">שאלון צרכים · סדנת סוכני AI לעסקים</p>
+        <h1>
+          <span>בואו נבנה יחד</span>
+          <span class="gradient-text">את הסוכן הראשון של העסק שלכם.</span>
+        </h1>
+        <p class="lead">
+          אני חגי רטיג, מוביל את פיתוח ה-AI במכבי שירותי בריאות ובונה סוכנים ואוטומציות לעסקים ולאנשים, ושכן שלכם בצופים.
+          לפני שאני בונה את הסדנה, חשוב לי לשמוע מכם: מה שוחק אתכם ביום-יום, מה הייתם רוצים שיעבוד לבד, ומה כבר יצא לכם לנסות.
+        </p>
+        <ul class="chips">
+          <li>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            כ-5 דקות
+          </li>
+          <li>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+            {total} חלקים קצרים
+          </li>
+          <li>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            בלי התחייבות
+          </li>
+          <li>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+            התשובות נשארות אצלי
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="container form-wrap">
+      <form class="card survey" id="survey" novalidate data-endpoint={SURVEY_ENDPOINT}>
+        <div class="progress" aria-hidden="true">
+          <div class="progress-meta">
+            <span id="stepLabel">חלק 1 מתוך {total}</span>
+            <span id="stepTitle">{sections[0].title}</span>
+          </div>
+          <ol class="progress-bar">
+            {sections.map((s, i) => <li class:list={[{ on: i === 0 }]} title={s.title}></li>)}
+          </ol>
+        </div>
+
+        {numbered.map((s, i) => (
+          <section class:list={['step', { active: i === 0 }]} data-step={i} data-title={s.title} aria-labelledby={`h-${s.id}`}>
+            <header class="step-head">
+              <h2 id={`h-${s.id}`}>{s.title}</h2>
+              <p>{s.intro}</p>
+            </header>
+            <div class="qs">
+              {s.questions.map(({ q, n }) => <SurveyQuestion q={q} n={n} />)}
+            </div>
+          </section>
+        ))}
+
+        <!-- Honeypot: humans never see or fill this. -->
+        <div class="hp" aria-hidden="true">
+          <label>Website <input type="text" name="_website" tabindex="-1" autocomplete="off" /></label>
+        </div>
+
+        <footer class="nav-btns">
+          <button type="button" class="btn btn-ghost" id="prevBtn" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+            הקודם
+          </button>
+          <span class="saved" id="savedNote" hidden>הטיוטה נשמרת אוטומטית</span>
+          <button type="button" class="btn btn-primary" id="nextBtn">
+            המשך
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m11 18-6-6 6-6" /></svg>
+          </button>
+          <button type="submit" class="btn btn-primary" id="submitBtn" hidden>
+            <span class="lbl">שליחת השאלון</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </footer>
+        <p class="submit-error" id="submitError" role="alert" hidden></p>
+      </form>
+
+      <div class="card thanks" id="thanks" hidden tabindex="-1">
+        <div class="thanks-badge" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+        </div>
+        <h2>תודה, <span id="thanksName">קיבלתי</span>!</h2>
+        <p>
+          התשובות שלך יעזרו לי לבנות סדנה שמדברת בדיוק על מה שחשוב לעסקים בצופים.
+          ברגע שיהיו מועד ותוכנית, אעדכן את כל מי שהשאיר פרטים.
+        </p>
+        <p class="thanks-sub">רוצה לדבר כבר עכשיו על רעיון לסוכן? אפשר לכתוב לי בוואטסאפ.</p>
+        <div class="thanks-actions">
+          <a class="btn btn-primary" href={contact.whatsapp.url} target="_blank" rel="noopener">וואטסאפ לחגי</a>
+          <a class="btn btn-ghost" href="/he/">לאתר של Hag.Ai</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sv-foot">
+    <div class="container">
+      <span dir="ltr">r-hag.ai</span> · Hag.Ai · סדנת סוכני AI לקהילת העסקים צופים
+    </div>
+  </footer>
+</SurveyLayout>
+
+<script>
+  const DRAFT_KEY = 'tzufim-survey-draft-v1';
+  const form = document.getElementById('survey') as HTMLFormElement;
+  const steps = Array.from(form.querySelectorAll<HTMLElement>('.step'));
+  const bars = Array.from(form.querySelectorAll<HTMLElement>('.progress-bar li'));
+  const prevBtn = document.getElementById('prevBtn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('nextBtn') as HTMLButtonElement;
+  const submitBtn = document.getElementById('submitBtn') as HTMLButtonElement;
+  const stepLabel = document.getElementById('stepLabel')!;
+  const stepTitle = document.getElementById('stepTitle')!;
+  const savedNote = document.getElementById('savedNote')!;
+  const submitError = document.getElementById('submitError')!;
+  const thanks = document.getElementById('thanks')!;
+  const endpoint = form.dataset.endpoint || '';
+  let current = 0;
+
+  // ---- Answer collection -------------------------------------------------
+  type Answers = Record<string, unknown>;
+
+  function collect(): Answers {
+    const out: Answers = {};
+    form.querySelectorAll<HTMLFieldSetElement>('fieldset.q').forEach((fs) => {
+      const id = fs.dataset.qid!;
+      const type = fs.dataset.type;
+      if (type === 'text' || type === 'textarea') {
+        const el = fs.querySelector<HTMLInputElement | HTMLTextAreaElement>('.field:not(.other-field)')!;
+        const v = el.value.trim();
+        if (v) out[id] = v;
+      } else if (type === 'single') {
+        const el = fs.querySelector<HTMLInputElement>(`input[name="${id}"]:checked`);
+        if (el) out[id] = el.value;
+      } else if (type === 'scale') {
+        const el = fs.querySelector<HTMLInputElement>(`input[name="${id}"]:checked`);
+        if (el) out[id] = Number(el.value);
+      } else if (type === 'multi') {
+        const vals = Array.from(fs.querySelectorAll<HTMLInputElement>(`input[name="${id}"]:checked`)).map((e) => e.value);
+        if (vals.length) out[id] = vals;
+      } else if (type === 'matrix') {
+        const m: Record<string, string> = {};
+        fs.querySelectorAll<HTMLInputElement>('input[type=radio]:checked').forEach((e) => {
+          m[e.name.split('.')[1]] = e.value;
+        });
+        if (Object.keys(m).length) out[id] = m;
+      }
+      const other = fs.querySelector<HTMLInputElement>('.other-field');
+      if (other && !other.hidden && other.value.trim()) out[`${id}__other`] = other.value.trim();
+    });
+    return out;
+  }
+
+  function restore(a: Answers) {
+    form.querySelectorAll<HTMLFieldSetElement>('fieldset.q').forEach((fs) => {
+      const id = fs.dataset.qid!;
+      const v = a[id];
+      const type = fs.dataset.type;
+      if (v == null) return;
+      if (type === 'text' || type === 'textarea') {
+        fs.querySelector<HTMLInputElement>('.field:not(.other-field)')!.value = String(v);
+      } else if (type === 'single' || type === 'scale') {
+        const el = fs.querySelector<HTMLInputElement>(`input[name="${id}"][value="${CSS.escape(String(v))}"]`);
+        if (el) el.checked = true;
+      } else if (type === 'multi' && Array.isArray(v)) {
+        v.forEach((x) => {
+          const el = fs.querySelector<HTMLInputElement>(`input[name="${id}"][value="${CSS.escape(String(x))}"]`);
+          if (el) el.checked = true;
+        });
+      } else if (type === 'matrix' && typeof v === 'object') {
+        Object.entries(v as Record<string, string>).forEach(([row, lvl]) => {
+          const el = fs.querySelector<HTMLInputElement>(`input[name="${id}.${CSS.escape(row)}"][value="${CSS.escape(lvl)}"]`);
+          if (el) el.checked = true;
+        });
+      }
+      const other = fs.querySelector<HTMLInputElement>('.other-field');
+      if (other && a[`${id}__other`]) other.value = String(a[`${id}__other`]);
+      syncQuestion(fs);
+    });
+  }
+
+  // ---- Per-question behavior (other field, max picks) --------------------
+  function syncQuestion(fs: HTMLFieldSetElement) {
+    const other = fs.querySelector<HTMLInputElement>('.other-field');
+    const otherBox = fs.querySelector<HTMLInputElement>('input[data-other]');
+    if (other && otherBox) other.hidden = !otherBox.checked;
+
+    const max = Number(fs.dataset.max || 0);
+    if (max) {
+      const boxes = Array.from(fs.querySelectorAll<HTMLInputElement>('.opts input[type=checkbox]'));
+      const n = boxes.filter((b) => b.checked).length;
+      boxes.forEach((b) => {
+        b.disabled = !b.checked && n >= max;
+        b.closest('.opt-card')?.classList.toggle('dim', b.disabled);
+      });
+    }
+  }
+
+  form.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const fs = t.closest<HTMLFieldSetElement>('fieldset.q');
+    if (!fs) return;
+    if (t.type === 'checkbox' && t.checked) {
+      const isNone = t.value === 'none' || t.value === 'nothing';
+      fs.querySelectorAll<HTMLInputElement>('.opts input[type=checkbox]').forEach((b) => {
+        if (b === t) return;
+        const bNone = b.value === 'none' || b.value === 'nothing';
+        if (isNone || bNone) b.checked = false;
+      });
+    }
+    syncQuestion(fs);
+    if (fs.classList.contains('invalid')) validateQuestion(fs);
+    const other = fs.querySelector<HTMLInputElement>('.other-field');
+    if (t.dataset.other !== undefined && t.checked && other) other.focus();
+    saveDraft();
+  });
+  form.addEventListener('input', (e) => {
+    const fs = (e.target as HTMLElement).closest<HTMLFieldSetElement>('fieldset.q');
+    if (fs?.classList.contains('invalid')) validateQuestion(fs);
+    saveDraft();
+  });
+
+  // ---- Draft ---------------------------------------------------------------
+  let saveTimer = 0;
+  function saveDraft() {
+    clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: current, answers: collect() }));
+        savedNote.hidden = false;
+      } catch {}
+    }, 300);
+  }
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d && d.answers) restore(d.answers);
+    }
+  } catch {}
+
+  // ---- Validation ------------------------------------------------------------
+  function validateQuestion(fs: HTMLFieldSetElement): boolean {
+    const err = fs.querySelector<HTMLElement>('.q-error')!;
+    let msg = '';
+    const id = fs.dataset.qid!;
+    const type = fs.dataset.type;
+    const a = collect();
+    if (fs.dataset.required) {
+      if (type === 'matrix') {
+        const rows = fs.querySelectorAll('.m-row').length;
+        const answered = (a[id] as Record<string, string>) || {};
+        const got = Object.keys(answered).length;
+        fs.querySelectorAll<HTMLElement>('.m-row').forEach((r) => r.classList.toggle('invalid-row', !answered[r.dataset.row!]));
+        if (got < rows) msg = `נשארו ${rows - got} כלים בלי סימון. אפשר לבחור ״לא מכיר/ה״.`;
+      } else if (a[id] == null) {
+        msg = type === 'multi' ? 'בחר/י לפחות אפשרות אחת' : type === 'text' || type === 'textarea' ? 'נשמח לתשובה כאן' : 'בחר/י אפשרות';
+      }
+    }
+    if (!msg && type === 'text') {
+      const el = fs.querySelector<HTMLInputElement>('.field')!;
+      const v = el.value.trim();
+      if (v && el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) msg = 'כתובת האימייל לא נראית תקינה';
+      if (v && el.type === 'tel' && v.replace(/\D/g, '').length < 9) msg = 'מספר הטלפון לא נראה תקין';
+    }
+    const other = fs.querySelector<HTMLInputElement>('.other-field');
+    if (!msg && other && !other.hidden && !other.value.trim()) msg = 'פרט/י מה ב״אחר״';
+    err.textContent = msg;
+    err.hidden = !msg;
+    fs.classList.toggle('invalid', !!msg);
+    return !msg;
+  }
+
+  function validateStep(i: number): boolean {
+    const qs = Array.from(steps[i].querySelectorAll<HTMLFieldSetElement>('fieldset.q'));
+    const bad = qs.filter((fs) => !validateQuestion(fs));
+    if (bad.length) {
+      bad[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const focusable = bad[0].querySelector<HTMLElement>('input:not([disabled]), textarea');
+      focusable?.focus({ preventScroll: true });
+    }
+    return !bad.length;
+  }
+
+  // ---- Steps -------------------------------------------------------------------
+  function show(i: number, scroll = true) {
+    current = i;
+    steps.forEach((s, j) => s.classList.toggle('active', j === i));
+    bars.forEach((b, j) => {
+      b.classList.toggle('on', j <= i);
+      b.classList.toggle('now', j === i);
+    });
+    stepLabel.textContent = `חלק ${i + 1} מתוך ${steps.length}`;
+    stepTitle.textContent = steps[i].dataset.title || '';
+    prevBtn.hidden = i === 0;
+    nextBtn.hidden = i === steps.length - 1;
+    submitBtn.hidden = i !== steps.length - 1;
+    if (scroll) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  nextBtn.addEventListener('click', () => {
+    if (!validateStep(current)) return;
+    show(Math.min(current + 1, steps.length - 1));
+    saveDraft();
+  });
+  prevBtn.addEventListener('click', () => show(Math.max(current - 1, 0)));
+
+  // ---- Submit --------------------------------------------------------------------
+  const uid = () =>
+    (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ??
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    for (let i = 0; i < steps.length; i++) {
+      if (!validateStep(i)) {
+        show(i, false);
+        validateStep(i);
+        return;
+      }
+    }
+    const answers = collect();
+    const payload = {
+      id: uid(),
+      submittedAt: new Date().toISOString(),
+      answers,
+      _website: (form.elements.namedItem('_website') as HTMLInputElement).value,
+    };
+    submitBtn.classList.add('busy');
+    submitBtn.disabled = true;
+    submitError.hidden = true;
+    try {
+      if (!endpoint) {
+        console.warn('[tzufim] SURVEY_ENDPOINT is empty: preview mode, nothing was sent.', payload);
+        await new Promise((r) => setTimeout(r, 700));
+      } else {
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json().catch(() => ({ ok: res.ok }));
+          if (!data.ok) throw new Error(data.error || 'save failed');
+        } catch (err) {
+          // If the response could not be read (CORS quirks), send once more without reading it.
+          if (err instanceof TypeError) {
+            await fetch(endpoint, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+          } else throw err;
+        }
+      }
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
+      const first = String(answers.name || '').trim().split(/\s+/)[0];
+      document.getElementById('thanksName')!.textContent = first || 'קיבלתי';
+      form.hidden = true;
+      thanks.hidden = false;
+      thanks.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      thanks.focus({ preventScroll: true });
+    } catch (err) {
+      console.error(err);
+      submitError.textContent = 'משהו השתבש בשליחה. התשובות שמורות. נסו שוב בעוד רגע, או שלחו לי הודעה בוואטסאפ.';
+      submitError.hidden = false;
+    } finally {
+      submitBtn.classList.remove('busy');
+      submitBtn.disabled = false;
+    }
+  });
+
+  show(0, false);
+</script>
+
+<style>
+  /* Intro ------------------------------------------------------------------ */
+  .intro {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(2.5rem, 7vw, 4.5rem) clamp(2rem, 5vw, 3rem);
+  }
+  .glow {
+    position: absolute;
+    inset: -30% -10% auto auto;
+    width: 70%;
+    aspect-ratio: 1;
+    background: radial-gradient(circle, var(--accent-soft), transparent 62%);
+    pointer-events: none;
+  }
+  .intro-inner {
+    position: relative;
+    max-width: 860px;
+  }
+  h1 {
+    display: flex;
+    flex-direction: column;
+    font-size: clamp(2.1rem, 5.4vw, 3.6rem);
+    line-height: 1.12;
+  }
+  .lead {
+    margin-top: 1.3rem;
+    font-size: clamp(1.02rem, 1.6vw, 1.15rem);
+    color: var(--text-2);
+    max-width: 62ch;
+    line-height: 1.75;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.6rem;
+  }
+  .chips li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+  .chips svg {
+    color: var(--accent);
+  }
+
+  /* Form card -------------------------------------------------------------------- */
+  .form-wrap {
+    max-width: 860px;
+    padding-bottom: clamp(3rem, 8vw, 6rem);
+  }
+  .survey,
+  .thanks {
+    box-shadow: var(--shadow-md);
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    scroll-margin-top: 80px;
+  }
+  .progress {
+    margin-bottom: 1.8rem;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+  #stepTitle {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .progress-bar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+  }
+  .progress-bar li {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--surface-2);
+    transition: background-color 0.3s ease;
+  }
+  .progress-bar li.on {
+    background: var(--accent);
+  }
+
+  .step {
+    display: block;
+  }
+  html.js .step {
+    display: none;
+  }
+  html.js .step.active {
+    display: block;
+    animation: stepIn 0.35s ease;
+  }
+  @keyframes stepIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .step-head {
+    margin-bottom: 1.6rem;
+    padding-bottom: 1.2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-head h2 {
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    margin-bottom: 0.35rem;
+  }
+  .step-head p {
+    color: var(--text-2);
+  }
+  .qs {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* Question ------------------------------------------------------------------------ */
+  :global(.q) {
+    border: 0;
+    min-width: 0;
+  }
+  :global(.q-title) {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.08rem;
+    line-height: 1.45;
+    color: var(--text);
+    margin-bottom: 0.75rem;
+    padding: 0;
+  }
+  :global(.q-n) {
+    flex: none;
+    min-width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-top: 0.05rem;
+  }
+  :global(.req) {
+    color: var(--accent);
+    margin-inline-start: 0.2rem;
+  }
+  :global(.opt) {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 0.85rem;
+    margin-inline-start: 0.35rem;
+    font-family: var(--font-hebrew);
+  }
+  :global(.q-help) {
+    margin: -0.4rem 0 0.8rem;
+    padding-inline-start: 2.3rem;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  :global(.q-error) {
+    margin-top: 0.55rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #c2410c;
+  }
+  :global([data-theme='dark'] .q-error) {
+    color: #fb923c;
+  }
+  :global(.q.invalid .field),
+  :global(.q.invalid .opts),
+  :global(.q.invalid .scale-row),
+  :global(.q.invalid .matrix) {
+    outline: 2px solid color-mix(in srgb, #ea580c 55%, transparent);
+    outline-offset: 4px;
+    border-radius: var(--radius);
+  }
+
+  :global(.field) {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 0.8rem 1rem;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    resize: vertical;
+  }
+  :global(.field::placeholder) {
+    color: var(--muted);
+    opacity: 0.85;
+  }
+  :global(.field[dir='ltr']) {
+    text-align: right;
+  }
+  :global(.field:focus) {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  :global(.other-field) {
+    margin-top: 0.6rem;
+  }
+
+  /* Option cards */
+  :global(.opts) {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+  :global(.opt-card) {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.8rem 0.95rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+    line-height: 1.4;
+  }
+  :global(.opt-card:hover) {
+    border-color: var(--accent);
+  }
+  :global(.opt-card input) {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  :global(.mark) {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border: 2px solid var(--border-strong);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.16s ease;
+    background: var(--surface);
+  }
+  :global(.opt-card input[type='checkbox'] + .mark) {
+    border-radius: 6px;
+  }
+  :global(.opt-card input:checked + .mark) {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 3px var(--surface);
+  }
+  :global(.opt-card input[type='checkbox']:checked + .mark) {
+    box-shadow: none;
+    background: var(--accent)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / 13px no-repeat;
+  }
+  :global(.opt-card:has(input:checked)) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  :global(.opt-card:has(input:focus-visible)) {
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent);
+  }
+  :global(.opt-card.dim) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  :global(.opt-text) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  :global(.opt-label) {
+    font-weight: 500;
+    font-size: 0.97rem;
+  }
+  :global(.opt-hint) {
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+
+  /* Scale */
+  :global(.scale-row) {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+  }
+  :global(.scale-btn) {
+    position: relative;
+    cursor: pointer;
+  }
+  :global(.scale-btn input) {
+    position: absolute;
+    opacity: 0;
+  }
+  :global(.scale-btn span) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.15rem;
+    transition: all 0.16s ease;
+  }
+  :global(.scale-btn:hover span) {
+    border-color: var(--accent);
+  }
+  :global(.scale-btn input:checked + span) {
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    border-color: transparent;
+    box-shadow: 0 8px 18px rgba(12, 43, 78, 0.2);
+  }
+  :global(.scale-btn input:focus-visible + span) {
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent);
+  }
+  :global(.scale-ends) {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    color: var(--muted);
+    margin-top: 0.45rem;
+  }
+
+  /* Matrix */
+  :global(.matrix) {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  :global(.m-head),
+  :global(.m-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.9rem;
+  }
+  :global(.m-head) {
+    background: var(--surface-2);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-2);
+    text-align: center;
+  }
+  :global(.m-row + .m-row) {
+    border-top: 1px solid var(--border);
+  }
+  :global(.m-row:nth-child(odd)) {
+    background: color-mix(in srgb, var(--surface-2) 35%, transparent);
+  }
+  :global(.m-row.invalid-row) {
+    background: color-mix(in srgb, #ea580c 8%, transparent);
+  }
+  :global(.m-name) {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+  :global(.m-name strong) {
+    font-weight: 600;
+    font-size: 0.97rem;
+  }
+  :global(.m-name span) {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  :global(.m-levels),
+  :global(.m-head-levels) {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.35rem;
+  }
+  :global(.m-cell) {
+    position: relative;
+    cursor: pointer;
+  }
+  :global(.m-cell input) {
+    position: absolute;
+    opacity: 0;
+  }
+  :global(.m-cell span) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 38px;
+    padding: 0.3rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-size: 0.8rem;
+    line-height: 1.2;
+    color: var(--text-2);
+    transition: all 0.15s ease;
+  }
+  :global(.m-cell:hover span) {
+    border-color: var(--accent);
+  }
+  :global(.m-cell input:focus-visible + span) {
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent);
+  }
+  :global(.m-cell input:checked + span) {
+    color: #fff;
+    border-color: transparent;
+    font-weight: 600;
+  }
+  :global(.m-cell[data-level='0'] input:checked + span) {
+    background: #7a8aa0;
+  }
+  :global(.m-cell[data-level='1'] input:checked + span) {
+    background: #3b9e97;
+  }
+  :global(.m-cell[data-level='2'] input:checked + span) {
+    background: #12807a;
+  }
+  :global(.m-cell[data-level='3'] input:checked + span) {
+    background: var(--navy);
+  }
+  :global([data-theme='dark'] .m-cell[data-level='3'] input:checked + span) {
+    background: #2fd0c3;
+    color: #05202b;
+  }
+
+  /* Honeypot */
+  .hp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* Footer buttons */
+  .nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 2.2rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--border);
+  }
+  .nav-btns .btn-primary {
+    margin-inline-start: auto;
+  }
+  .nav-btns .btn[hidden] {
+    display: none;
+  }
+  .saved {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  #submitBtn .spinner {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    animation: spin 0.8s linear infinite;
+  }
+  #submitBtn.busy .spinner {
+    display: inline-block;
+  }
+  #submitBtn:disabled {
+    opacity: 0.75;
+    cursor: wait;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .submit-error {
+    margin-top: 1rem;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius);
+    background: var(--warm-soft);
+    color: var(--warm);
+    font-weight: 500;
+  }
+
+  /* Thanks */
+  .thanks {
+    text-align: center;
+    padding-block: clamp(2.5rem, 6vw, 4rem);
+  }
+  .thanks:focus {
+    outline: none;
+  }
+  .thanks-badge {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 1.2rem;
+    border-radius: 50%;
+    background: var(--grad);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-md);
+  }
+  .thanks h2 {
+    font-size: clamp(1.7rem, 4vw, 2.3rem);
+    margin-bottom: 0.8rem;
+  }
+  .thanks p {
+    color: var(--text-2);
+    max-width: 52ch;
+    margin-inline: auto;
+  }
+  .thanks-sub {
+    margin-top: 0.8rem;
+    font-size: 0.95rem;
+  }
+  .thanks-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 1.6rem;
+  }
+
+  .sv-foot {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding-block: 1.4rem;
+    font-size: 0.84rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (max-width: 640px) {
+    :global(.opts) {
+      grid-template-columns: 1fr;
+    }
+    :global(.m-head) {
+      display: none;
+    }
+    :global(.m-row) {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+    :global(.scale-btn span) {
+      height: 46px;
+    }
+    .saved {
+      display: none;
+    }
+  }
+  @media (min-width: 641px) {
+    :global(.m-cell span) {
+      font-size: 0;
+    }
+    :global(.m-cell span::before) {
+      content: '';
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+    }
+    :global(.m-cell span) {
+      border-color: transparent;
+      background: transparent;
+    }
+    :global(.m-cell input:checked + span::before) {
+      border-color: #fff;
+      background: #fff;
+      width: 8px;
+      height: 8px;
+    }
+    :global([data-theme='dark'] .m-cell[data-level='3'] input:checked + span::before) {
+      border-color: #05202b;
+      background: #05202b;
+    }
+  }
+</style>

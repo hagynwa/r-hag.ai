@@ -8,6 +8,8 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [
     sitemap({
+      // Workshop questionnaire and its private results stay out of the sitemap.
+      filter: (page) => !page.includes('/tzufim'),
       i18n: {
         defaultLocale: 'en',
         locales: { en: 'en', he: 'he' },

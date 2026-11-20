@@ -1,0 +1,113 @@
+---
+import type { Question } from '../../data/tzufim-survey';
+
+interface Props {
+  q: Question;
+  n: number;
+}
+
+const { q, n } = Astro.props;
+const hid = `q-${q.id}-title`;
+const cols = 'columns' in q && q.columns ? q.columns : 2;
+---
+
+<fieldset
+  class="q"
+  id={`q-${q.id}`}
+  data-qid={q.id}
+  data-type={q.type}
+  data-required={q.required ? '1' : undefined}
+  data-max={q.type === 'multi' && q.max ? q.max : undefined}
+  aria-labelledby={hid}
+>
+  <legend class="q-title" id={hid}>
+    <span class="q-n">{n}</span>
+    <span>
+      {q.title}
+      {q.required ? <span class="req" aria-label="חובה">*</span> : <span class="opt">(רשות)</span>}
+    </span>
+  </legend>
+  {q.help && <p class="q-help">{q.help}</p>}
+
+  {q.type === 'text' && (
+    <input
+      class="field"
+      type={q.inputType ?? 'text'}
+      name={q.id}
+      placeholder={q.placeholder}
+      dir={q.dir}
+      autocomplete={q.inputType === 'tel' ? 'tel' : q.inputType === 'email' ? 'email' : q.id === 'name' ? 'name' : 'off'}
+      maxlength="200"
+    />
+  )}
+
+  {q.type === 'textarea' && (
+    <textarea class="field" name={q.id} rows="3" placeholder={q.placeholder} maxlength="2000"></textarea>
+  )}
+
+  {(q.type === 'single' || q.type === 'multi') && (
+    <div class="opts" style={`--cols:${cols}`}>
+      {q.options.map((o) => (
+        <label class="opt-card">
+          <input type={q.type === 'single' ? 'radio' : 'checkbox'} name={q.id} value={o.id} />
+          <span class="mark" aria-hidden="true"></span>
+          <span class="opt-text">
+            <span class="opt-label">{o.label}</span>
+            {o.hint && <span class="opt-hint">{o.hint}</span>}
+          </span>
+        </label>
+      ))}
+      {q.other && (
+        <label class="opt-card">
+          <input type={q.type === 'single' ? 'radio' : 'checkbox'} name={q.id} value="__other" data-other />
+          <span class="mark" aria-hidden="true"></span>
+          <span class="opt-text"><span class="opt-label">אחר</span></span>
+        </label>
+      )}
+    </div>
+  )}
+  {(q.type === 'single' || q.type === 'multi') && q.other && (
+    <input class="field other-field" type="text" name={`${q.id}__other`} placeholder="פרט/י…" maxlength="200" hidden />
+  )}
+
+  {q.type === 'scale' && (
+    <div class="scale">
+      <div class="scale-row">
+        {Array.from({ length: q.max - q.min + 1 }, (_, i) => q.min + i).map((v) => (
+          <label class="scale-btn">
+            <input type="radio" name={q.id} value={v} />
+            <span>{v}</span>
+          </label>
+        ))}
+      </div>
+      <div class="scale-ends"><span>{q.minLabel}</span><span>{q.maxLabel}</span></div>
+    </div>
+  )}
+
+  {q.type === 'matrix' && (
+    <div class="matrix" role="group">
+      <div class="m-head" aria-hidden="true">
+        <span></span>
+        <div class="m-head-levels">{q.levels.map((l) => <span>{l.label}</span>)}</div>
+      </div>
+      {q.rows.map((r) => (
+        <div class="m-row" data-row={r.id} role="radiogroup" aria-label={r.label}>
+          <div class="m-name">
+            <strong dir="auto">{r.label}</strong>
+            {r.hint && <span>{r.hint}</span>}
+          </div>
+          <div class="m-levels">
+            {q.levels.map((l, i) => (
+              <label class="m-cell" data-level={i}>
+                <input type="radio" name={`${q.id}.${r.id}`} value={l.id} aria-label={`${r.label}: ${l.label}`} />
+                <span>{l.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )}
+
+  <p class="q-error" role="alert" hidden></p>
+</fieldset>
