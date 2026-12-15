@@ -5,15 +5,22 @@ import { ui } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
+  /** Per-page overrides; the home page uses the defaults from ui.ts. */
+  title?: string;
+  description?: string;
+  /** Path of this page in each language, for canonical and hreflang. */
+  paths?: Record<Lang, string>;
 }
 
-const { lang } = Astro.props;
+const { lang, paths = { en: pathOf('en'), he: pathOf('he') } } = Astro.props;
 const t = ui[lang];
 const dir = dirOf(lang);
+const title = Astro.props.title ?? t.meta.title;
+const description = Astro.props.description ?? t.meta.description;
 
-const canonical = new URL(pathOf(lang), SITE).href;
-const enUrl = new URL(pathOf('en'), SITE).href;
-const heUrl = new URL(pathOf('he'), SITE).href;
+const canonical = new URL(paths[lang], SITE).href;
+const enUrl = new URL(paths.en, SITE).href;
+const heUrl = new URL(paths.he, SITE).href;
 const ogImage = new URL('/og.png', SITE).href;
 
 const jsonLd = {
@@ -41,8 +48,8 @@ const jsonLd = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{t.meta.title}</title>
-    <meta name="description" content={t.meta.description} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
     <meta name="author" content="Hagai Rettig" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={enUrl} />
@@ -56,15 +63,15 @@ const jsonLd = {
     <meta property="og:site_name" content="Hag.Ai · r-hag.ai" />
     <meta property="og:locale" content={lang === 'he' ? 'he_IL' : 'en_US'} />
     <meta property="og:locale:alternate" content={lang === 'he' ? 'en_US' : 'he_IL'} />
-    <meta property="og:title" content={t.meta.title} />
-    <meta property="og:description" content={t.meta.description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={t.meta.title} />
-    <meta name="twitter:description" content={t.meta.description} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="theme-color" content="#f5f8fb" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#071427" media="(prefers-color-scheme: dark)" />
