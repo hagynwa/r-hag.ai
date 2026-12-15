@@ -1,0 +1,225 @@
+---
+import { pathOf, botsPathOf, otherLang, type Lang } from '../i18n';
+import Layout from '../layouts/Layout.astro';
+import Navbar from './Navbar.astro';
+import Footer from './Footer.astro';
+import Icon from './Icon.astro';
+import { bots } from '../data/bots';
+import { contact } from '../data/experience';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = bots[lang];
+const waHref = `${contact.whatsapp.url}?text=${encodeURIComponent(c.whatsappText)}`;
+const mailHref = `mailto:${contact.email}?subject=${encodeURIComponent(c.emailSubject)}`;
+---
+
+<Layout
+  lang={lang}
+  title={c.meta.title}
+  description={c.meta.description}
+  paths={{ en: botsPathOf('en'), he: botsPathOf('he') }}
+>
+  <Navbar lang={lang} home={pathOf(lang)} altHref={botsPathOf(otherLang(lang))} />
+  <main id="main" class="bots">
+    <section class="section intro">
+      <div class="container">
+        <span class="pill pill-wip">{c.status}</span>
+        <p class="eyebrow">{c.eyebrow}</p>
+        <h1>{c.title}</h1>
+        <p class="section-lead lead">{c.lead}</p>
+        <div class="actions">
+          <a class="btn btn-primary" href={waHref} target="_blank" rel="noopener">
+            <Icon name="whatsapp" size={18} /> {c.ctaWhatsapp}
+          </a>
+          <a class="btn btn-ghost" href={mailHref}>
+            <Icon name="mail" size={17} /> {c.ctaEmail}
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">{c.what.label}</p>
+          <h2 class="section-title">{c.what.title}</h2>
+        </header>
+        <ul class="grid">
+          {c.what.items.map((item) => (
+            <li class="card item">
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">{c.connect.label}</p>
+          <h2 class="section-title">{c.connect.title}</h2>
+          <p class="section-lead">{c.connect.lead}</p>
+        </header>
+        <ol class="steps">
+          {c.connect.steps.map((step, i) => (
+            <li class="card step">
+              <span class="num" aria-hidden="true">{i + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container pair">
+        <div class="card block">
+          <p class="eyebrow">{c.customer.label}</p>
+          <h2>{c.customer.title}</h2>
+          <p>{c.customer.text}</p>
+        </div>
+        <div class="card block">
+          <p class="eyebrow">{c.pricing.label}</p>
+          <h2>{c.pricing.title}</h2>
+          <p>{c.pricing.text}</p>
+          <p class="note">{c.pricing.note}</p>
+        </div>
+        <div class="card block">
+          <p class="eyebrow">{c.stage.label}</p>
+          <h2>{c.stage.title}</h2>
+          <p>{c.stage.text}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section band join" id="join">
+      <div class="container">
+        <h2 class="section-title">{c.join.title}</h2>
+        <p class="section-lead">{c.join.text}</p>
+        <div class="actions">
+          <a class="btn btn-primary" href={waHref} target="_blank" rel="noopener">
+            <Icon name="whatsapp" size={18} /> {c.ctaWhatsapp}
+          </a>
+          <a class="btn btn-ghost" href={mailHref}>
+            <Icon name="mail" size={17} /> {c.ctaEmail}
+          </a>
+        </div>
+        <p class="direct">
+          <a dir="ltr" href={contact.whatsapp.url} target="_blank" rel="noopener">{contact.whatsapp.display}</a>
+          <span aria-hidden="true">·</span>
+          <a dir="ltr" href={`mailto:${contact.email}`}>{contact.email}</a>
+        </p>
+      </div>
+    </section>
+  </main>
+  <Footer lang={lang} />
+</Layout>
+
+<style>
+  .bots {
+    padding-top: var(--nav-h);
+  }
+  .intro {
+    padding-top: clamp(3rem, 7vw, 5.5rem);
+  }
+  .intro .pill {
+    margin-bottom: 1.1rem;
+  }
+  h1 {
+    font-size: clamp(2.1rem, 5.4vw, 3.6rem);
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    max-width: 20ch;
+    margin-bottom: 1.1rem;
+  }
+  .lead {
+    max-width: 60ch;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.8rem;
+  }
+  .grid,
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+  .item,
+  .step {
+    padding: 1.4rem 1.4rem 1.5rem;
+  }
+  .item h3,
+  .step h3 {
+    font-size: 1.12rem;
+    margin-bottom: 0.45rem;
+  }
+  .item p,
+  .step p,
+  .block p {
+    color: var(--text-2);
+    line-height: 1.65;
+  }
+  .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 700;
+    margin-bottom: 0.8rem;
+  }
+  .pair {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  .block {
+    padding: 1.6rem;
+  }
+  .block h2 {
+    font-size: 1.35rem;
+    margin-bottom: 0.6rem;
+  }
+  .note {
+    margin-top: 0.8rem;
+    font-weight: 600;
+    color: var(--accent-ink) !important;
+  }
+  .join {
+    text-align: center;
+  }
+  .join .section-lead {
+    max-width: 52ch;
+    margin-inline: auto;
+  }
+  .join .actions {
+    justify-content: center;
+  }
+  .direct {
+    margin-top: 1.4rem;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    color: var(--text-2);
+  }
+  .direct a:hover {
+    color: var(--accent-ink);
+  }
+</style>

@@ -4,6 +4,7 @@ import Layout from '../layouts/Layout.astro';
 import Navbar from './Navbar.astro';
 import Hero from './Hero.astro';
 import Facts from './Facts.astro';
+import BotsTeaser from './BotsTeaser.astro';
 import Work from './Work.astro';
 import Principles from './Principles.astro';
 import Experience from './Experience.astro';
@@ -21,6 +22,7 @@ const { lang } = Astro.props;
   <Navbar lang={lang} />
   <main id="main">
     <Hero lang={lang} />
+    <BotsTeaser lang={lang} />
     <Facts lang={lang} />
     <Work lang={lang} />
     <Principles lang={lang} />

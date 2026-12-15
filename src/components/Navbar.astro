@@ -1,21 +1,28 @@
 ---
-import { pathOf, otherLang, type Lang } from '../i18n';
+import { pathOf, otherLang, botsPathOf, type Lang } from '../i18n';
 import { ui } from '../i18n/ui';
 import Icon from './Icon.astro';
 
 interface Props {
   lang: Lang;
+  /** Set on pages other than home: section links then point back to the home page. */
+  home?: string;
+  /** The same page in the other language; defaults to the other home page. */
+  altHref?: string;
 }
 
 const { lang } = Astro.props;
 const t = ui[lang];
 const other = otherLang(lang);
+const home = Astro.props.home ?? '';
+const altHref = Astro.props.altHref ?? pathOf(other);
 
 const links = [
-  ['#work', t.nav.work],
-  ['#principles', t.nav.principles],
-  ['#experience', t.nav.experience],
-  ['#contact', t.nav.contact],
+  [`${home}#work`, t.nav.work],
+  [botsPathOf(lang), t.nav.bots],
+  [`${home}#principles`, t.nav.principles],
+  [`${home}#experience`, t.nav.experience],
+  [`${home}#contact`, t.nav.contact],
 ];
 ---
 
@@ -38,7 +45,7 @@ const links = [
     <div class="tools">
       <a
         class="lang"
-        href={pathOf(other)}
+        href={altHref}
         hreflang={other}
         lang={other}
         data-setlang={other}
