@@ -25,17 +25,17 @@ export const bots: Record<Lang, BotsCopy> = {
     meta: {
       title: 'בוטי וואטסאפ לעסקים קטנים · Hag.Ai',
       description:
-        'סוכן AI שעונה ללקוחות של העסק בוואטסאפ: שאלות נפוצות, תיאום תורים ומעבר לאדם כשצריך. כל עסק מתחבר עם חשבון WhatsApp Business משלו. בשלב פיילוט.',
+        'סוכן AI שעונה ללקוחות של העסק בוואטסאפ, מותאם לכל עסק. לכל עסק חשבון WhatsApp Business נפרד, ותשלום חודשי לפי השימוש בפועל. בפיתוח, עם הצטרפות מוקדמת.',
     },
-    status: 'פיילוט · הצטרפות מוקדמת',
+    status: 'בפיתוח · הצטרפות מוקדמת',
     eyebrow: 'Hag.Ai · לעסקים קטנים בישראל',
     title: 'בוט וואטסאפ שעונה ללקוחות שלכם.',
     lead:
-      'פלטפורמה שמפעילה סוכני AI בוואטסאפ בשביל עסקים קטנים. הסוכן עונה ללקוחות, משיב על שאלות נפוצות, עוזר לקבוע תורים ומעביר את השיחה לאדם מהעסק כשצריך.',
+      'פלטפורמה שמפעילה סוכני AI בוואטסאפ בשביל עסקים קטנים. אני בונה לכל עסק סוכן משלו, שעונה ללקוחות ומשיב על השאלות שחוזרות כל יום. העסק לא צריך ידע טכני.',
     ctaWhatsapp: 'לשיחה בוואטסאפ',
     ctaEmail: 'לשליחת מייל',
     whatsappText: 'היי, הגעתי מהאתר ואשמח לשמוע על בוט וואטסאפ לעסק שלי',
-    emailSubject: 'בוט וואטסאפ לעסק: הצטרפות לפיילוט',
+    emailSubject: 'בוט וואטסאפ לעסק: הצטרפות מוקדמת',
     what: {
       label: 'מה המוצר',
       title: 'סוכן AI שעובד בתוך הוואטסאפ של העסק.',
@@ -49,12 +49,12 @@ export const bots: Record<Lang, BotsCopy> = {
           text: 'שעות פעילות, מחירים, מיקום, מדיניות ושאר השאלות שחוזרות כל יום.',
         },
         {
-          title: 'תיאום תורים',
-          text: 'בעסקים שעובדים עם תורים, הסוכן אוסף את הפרטים מהלקוח ועוזר לקבוע תור.',
+          title: 'מותאם לעסק',
+          text: 'כל סוכן נבנה לעסק אחד: ההנחיות, המידע והכלים שהוא צריך. אני בונה ומעדכן אותו, לא העסק.',
         },
         {
-          title: 'מעבר לאדם',
-          text: 'כשהשאלה מחוץ לתחום של הסוכן, או כשהלקוח מבקש, השיחה עוברת לאדם מהעסק.',
+          title: 'מבודד בין עסקים',
+          text: 'השיחות, ההגדרות והעלויות של עסק אחד לא נגישות לאף עסק אחר.',
         },
       ],
     },
@@ -62,15 +62,14 @@ export const bots: Record<Lang, BotsCopy> = {
       label: 'איך עסק מתחבר',
       title: 'לכל עסק חשבון WhatsApp Business משלו.',
       lead:
-        'החיבור נעשה דרך YCloud, ספקית רשמית של WhatsApp Business Platform, בתהליך הרשמה מודרך של Meta (Embedded Signup). החשבון נפתח על שם העסק, נפרד מעסקים אחרים, והמספר נשאר בבעלות העסק.',
+        'החיבור נעשה דרך YCloud, ספקית רשמית של WhatsApp Business Platform, בתהליך הרשמה מודרך של Meta (Embedded Signup). לכל עסק נפתח חשבון WhatsApp Business נפרד, על המספר של העסק או על מספר חדש שאני מספק, כך שמגבלות ההודעות ודירוג האיכות לא משותפים עם עסקים אחרים.',
       steps: [
-        { title: 'שיחת היכרות', text: 'מבינים יחד מה העסק צריך שהסוכן יעשה, ומה הוא לא אמור לעשות.' },
+        { title: 'הזמנה אישית', text: 'אחרי שיחת היכרות, העסק מקבל קישור הצטרפות אישי. ממלאים את שם העסק ומייל, ושומרים כרטיס אשראי. לא מחייבים בשלב הזה.' },
         {
           title: 'חיבור WhatsApp',
           text: 'העסק מתחבר עם חשבון פייסבוק בתהליך ההרשמה המודרך ומאמת את המספר בקוד. אין צורך בידע טכני.',
         },
-        { title: 'הגדרת הסוכן', text: 'אני בונה ומגדיר את הסוכן לפי המידע של העסק, ובודק אותו איתכם לפני שהוא עולה.' },
-        { title: 'הפעלה', text: 'הסוכן מתחיל לענות ללקוחות. אפשר לבקש שינויים בכל שלב.' },
+        { title: 'הפעלת הסוכן', text: 'אני מחבר למספר את הסוכן שבניתי לעסק, והוא מתחיל לענות ללקוחות.' },
       ],
     },
     customer: {
@@ -80,23 +79,23 @@ export const bots: Record<Lang, BotsCopy> = {
     },
     pricing: {
       label: 'מודל עסקי',
-      title: 'מנוי חודשי ותשלום לפי שימוש.',
-      text: 'העסק משלם מנוי חודשי קבוע, ובנוסף לפי השימוש בפועל בהודעות. החיוב פעם בחודש.',
-      note: 'תמחור פיילוט בהתאמה אישית, דברו איתי.',
+      title: 'דמי בסיס ותשלום לפי שימוש.',
+      text: 'בלי חבילות ובלי טעינת קרדיט מראש. פעם בחודש העסק מחויב על החודש הקודם: דמי בסיס קבועים, הודעות WhatsApp ושימוש בבינה מלאכותית, בשלוש שורות נפרדות בחשבונית.',
+      note: 'המחירים נקבעים לכל עסק בנפרד. דברו איתי.',
     },
     stage: {
       label: 'איפה זה עומד',
-      title: 'הפלטפורמה בשלב פיילוט.',
-      text: 'עסקים מצטרפים בהזמנה, אחד אחד, כדי שאוכל ללוות כל חיבור. אפשר להירשם עכשיו להצטרפות מוקדמת.',
+      title: 'הפלטפורמה בפיתוח.',
+      text: 'אני בונה אותה באבני דרך, ובסופן פיילוט עם מספר קטן של עסקים. אפשר להירשם עכשיו להצטרפות מוקדמת.',
     },
     join: {
-      title: 'רוצים להצטרף לפיילוט?',
-      text: 'ספרו לי על העסק ומה הייתם רוצים שהבוט יעשה. אני חוזר לכל פנייה.',
+      title: 'רוצים להצטרף מוקדם?',
+      text: 'ספרו לי על העסק ומה הייתם רוצים שהבוט יעשה.',
     },
     teaser: {
-      badge: 'פיילוט',
+      badge: 'בפיתוח',
       title: 'בוטי וואטסאפ לעסקים קטנים',
-      text: 'סוכן AI שעונה ללקוחות של העסק בוואטסאפ, עם חשבון WhatsApp Business משלכם.',
+      text: 'סוכן AI שעונה ללקוחות של העסק בוואטסאפ, עם חשבון WhatsApp Business נפרד לכל עסק.',
       cta: 'לפרטים ולהצטרפות מוקדמת',
     },
   },
@@ -104,17 +103,17 @@ export const bots: Record<Lang, BotsCopy> = {
     meta: {
       title: 'WhatsApp bots for small businesses · Hag.Ai',
       description:
-        'An AI agent that answers a business’s customers on WhatsApp: common questions, appointment booking and hand-off to a person when needed. Each business connects its own WhatsApp Business account. Now in pilot.',
+        'An AI agent that answers a business’s customers on WhatsApp, built for each business. Every business gets a separate WhatsApp Business account and pays monthly for actual usage. In development, with early access.',
     },
-    status: 'Pilot · early access',
+    status: 'In development · early access',
     eyebrow: 'Hag.Ai · for small businesses in Israel',
     title: 'A WhatsApp bot that answers your customers.',
     lead:
-      'A platform that runs AI agents on WhatsApp for small businesses. The agent replies to customers, answers common questions, helps book appointments and hands the conversation to a person at the business when needed.',
+      'A platform that runs AI agents on WhatsApp for small businesses. I build each business its own agent, which replies to customers and answers the questions that come up every day. The business needs no technical knowledge.',
     ctaWhatsapp: 'Chat on WhatsApp',
     ctaEmail: 'Send an email',
     whatsappText: 'Hi, I found your site and would like to hear about a WhatsApp bot for my business',
-    emailSubject: 'WhatsApp bot for my business: joining the pilot',
+    emailSubject: 'WhatsApp bot for my business: early access',
     what: {
       label: 'The product',
       title: 'An AI agent that works inside the business’s WhatsApp.',
@@ -125,12 +124,12 @@ export const bots: Record<Lang, BotsCopy> = {
         },
         { title: 'Common questions', text: 'Opening hours, prices, location, policies and the other questions that come up every day.' },
         {
-          title: 'Appointment booking',
-          text: 'For businesses that work by appointment, the agent collects the customer’s details and helps book a slot.',
+          title: 'Built for the business',
+          text: 'Each agent is built for one business: the instructions, information and tools it needs. I build and update it, not the business.',
         },
         {
-          title: 'Hand-off to a person',
-          text: 'When a question is outside the agent’s scope, or the customer asks, the conversation moves to a person at the business.',
+          title: 'Isolated between businesses',
+          text: 'One business’s conversations, settings and costs are never accessible to any other business.',
         },
       ],
     },
@@ -138,15 +137,14 @@ export const bots: Record<Lang, BotsCopy> = {
       label: 'How a business connects',
       title: 'Every business has its own WhatsApp Business account.',
       lead:
-        'Businesses connect through YCloud, an official WhatsApp Business Platform provider, using Meta’s guided sign-up flow (Embedded Signup). The account is created in the business’s own name, separate from other businesses, and the number stays the business’s own.',
+        'Businesses connect through YCloud, an official WhatsApp Business Platform provider, using Meta’s guided sign-up flow (Embedded Signup). Each business gets a separate WhatsApp Business account, on its own number or on a new number I provide, so messaging limits and quality rating are never shared with other businesses.',
       steps: [
-        { title: 'Intro call', text: 'We work out together what the business needs the agent to do, and what it should not do.' },
+        { title: 'Personal invitation', text: 'After an intro call, the business gets a personal sign-up link. It enters its name and email and saves a credit card. Nothing is charged at this stage.' },
         {
           title: 'Connect WhatsApp',
           text: 'The business signs in with Facebook in the guided flow and verifies its number with a code. No technical knowledge needed.',
         },
-        { title: 'Set up the agent', text: 'I build and configure the agent from the business’s own information, and test it with you before it goes live.' },
-        { title: 'Go live', text: 'The agent starts replying to customers. Changes can be requested at any point.' },
+        { title: 'Agent goes live', text: 'I connect the agent I built for the business to its number, and it starts replying to customers.' },
       ],
     },
     customer: {
@@ -156,23 +154,23 @@ export const bots: Record<Lang, BotsCopy> = {
     },
     pricing: {
       label: 'Business model',
-      title: 'Monthly subscription plus usage.',
-      text: 'The business pays a fixed monthly subscription plus actual message usage, billed once a month.',
-      note: 'Pilot pricing is set per business. Get in touch.',
+      title: 'Base fee plus usage.',
+      text: 'No packages and no prepaid credit. Once a month the business is charged for the previous month: a fixed base fee, WhatsApp messages and AI usage, as three separate lines on the invoice.',
+      note: 'Rates are set per business. Get in touch.',
     },
     stage: {
       label: 'Where it stands',
-      title: 'The platform is in pilot.',
-      text: 'Businesses join by invitation, one at a time, so I can support each connection. You can sign up for early access now.',
+      title: 'The platform is in development.',
+      text: 'I’m building it in milestones that end with a pilot with a small number of businesses. You can sign up for early access now.',
     },
     join: {
-      title: 'Want to join the pilot?',
-      text: 'Tell me about your business and what you’d like the bot to do. I reply to every message.',
+      title: 'Want early access?',
+      text: 'Tell me about your business and what you’d like the bot to do.',
     },
     teaser: {
-      badge: 'Pilot',
+      badge: 'In development',
       title: 'WhatsApp bots for small businesses',
-      text: 'An AI agent that answers a business’s customers on WhatsApp, on its own WhatsApp Business account.',
+      text: 'An AI agent that answers a business’s customers on WhatsApp, with a separate WhatsApp Business account for each business.',
       cta: 'Details and early access',
     },
   },
