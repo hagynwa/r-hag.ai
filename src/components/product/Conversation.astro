@@ -1,0 +1,384 @@
+---
+/** Mock screen: inbox + one open WhatsApp conversation handled by the agent (sample data). */
+import AppFrame from './AppFrame.astro';
+import PIcon from './PIcon.astro';
+import { TENANTS, THREADS } from './data';
+
+interface Props {
+  tenant?: 'bakery' | 'dental';
+  id?: string;
+}
+const { tenant = 'bakery', id } = Astro.props;
+const t = TENANTS[tenant];
+const threads = THREADS[tenant];
+const open = threads[0];
+const details =
+  tenant === 'bakery'
+    ? [
+        ['Request', 'Birthday cake'],
+        ['Flavor', 'Chocolate'],
+        ['Size', '12 servings'],
+        ['Pickup', 'Friday 12:00'],
+      ]
+    : [
+        ['Request', 'Cleaning'],
+        ['Preferred', 'Tuesday 16:30'],
+        ['Patient', 'Returning'],
+      ];
+---
+
+<AppFrame id={id} tenant={tenant} active="conversations" title="Conversations" subtitle={`WhatsApp inbox for ${t.name} · ${t.phone}`}>
+  <span slot="actions" class="hx-chip ok">Agent on</span>
+  <div class="cv">
+    <section class="cv-list" aria-label="Inbox (sample)">
+      <div class="hx-input cv-search"><PIcon name="search" size={14} class="hx-muted" /><span class="ph">Search conversations</span></div>
+      <div class="cv-tabs"><span class="is-on">All</span><span>Agent</span><span>Needs human</span><span>Resolved</span></div>
+      {
+        threads.map((th, i) => (
+          <div class={`cv-item ${i === 0 ? 'is-on' : ''}`} data-demo={i === 0 ? 'thread-0' : undefined}>
+            <span class="cv-av">{th.name.split('· ')[1]?.[0] ?? '?'}</span>
+            <div class="cv-item-txt">
+              <div class="cv-row">
+                <b>{th.name}</b>
+                <small>{th.time}</small>
+              </div>
+              <div class="cv-row">
+                <span class="cv-prev" data-demo={i === 0 ? 'thread-0-prev' : undefined}>{th.preview}</span>
+                {th.unread && <em>{th.unread}</em>}
+              </div>
+              <span class={`cv-st st-${th.status.toLowerCase()}`}>{th.status}</span>
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="cv-chat" aria-label="Open conversation (sample)">
+      <header class="cv-chat-h">
+        <span class="cv-av lg">{open.name.split('· ')[1]?.[0]}</span>
+        <div>
+          <b>{open.name}</b>
+          <small>{open.phone}</small>
+        </div>
+        <span class="hx-chip acc cv-handled" data-demo="handled-by">Handled by agent</span>
+        <span class="hx-btn sm ghost" data-demo="take-over"><PIcon name="hand" size={13} /> Take over</span>
+      </header>
+      <div class="cv-msgs" data-demo="msgs">
+        <div class="cv-day">Today</div>
+        {
+          open.messages.map((m, i) => (
+            <div class={`cv-msg ${m.from}`} data-demo={`msg-${i}`}>
+              {m.from === 'agent' && (
+                <span class="cv-badge">
+                  <PIcon name="bot" size={11} /> Agent
+                </span>
+              )}
+              <p>{m.text}</p>
+              <small>
+                {m.time}
+                {m.from !== 'customer' && ' ✓✓'}
+              </small>
+            </div>
+          ))
+        }
+      </div>
+      <footer class="cv-compose">
+        <span class="cv-compose-note"><PIcon name="bot" size={13} /> The agent is answering. Take over to reply yourself.</span>
+        <div class="hx-input"><span class="ph">Type a message…</span><PIcon name="send" size={14} class="cv-send" /></div>
+      </footer>
+    </section>
+
+    <aside class="cv-info" aria-label="Customer details (sample)">
+      <h5>Customer</h5>
+      <dl>
+        <div><dt>Name</dt><dd>{open.name.split('· ')[1]}</dd></div>
+        <div><dt>Phone</dt><dd>{open.phone}</dd></div>
+        <div><dt>Channel</dt><dd>WhatsApp</dd></div>
+      </dl>
+      <div class="cv-window">
+        <PIcon name="clock" size={14} />
+        <span><b>Service window open</b><br />Replies without a template are allowed for 24h after the customer's last message.</span>
+      </div>
+      <h5>Collected by the agent</h5>
+      <dl>
+        {details.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      <span class="hx-btn sm ghost cv-confirm"><PIcon name="check" size={13} /> Mark as handled</span>
+    </aside>
+  </div>
+</AppFrame>
+
+<style>
+  .cv {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 280px 1fr 230px;
+  }
+  .cv-list {
+    border-right: 1px solid var(--border);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .cv-search {
+    min-height: 34px;
+    margin-bottom: 6px;
+  }
+  .cv-tabs {
+    display: flex;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .cv-tabs span {
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .cv-tabs .is-on {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .cv-item {
+    display: flex;
+    gap: 10px;
+    padding: 9px 8px;
+    border-radius: 10px;
+  }
+  .cv-item.is-on {
+    background: var(--accent-soft);
+  }
+  .cv-av {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+  .cv-av.lg {
+    width: 36px;
+    height: 36px;
+  }
+  .cv-item-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .cv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .cv-row b {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .cv-row small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .cv-prev {
+    font-size: 12px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cv-row em {
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: var(--hx-wa);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0 6px;
+  }
+  .cv-st {
+    align-self: flex-start;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 3px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .cv-st.st-agent {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .cv-st.st-human {
+    background: var(--hx-warn-soft);
+    color: var(--hx-warn);
+  }
+
+  .cv-chat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg);
+  }
+  .cv-chat-h {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .cv-chat-h > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .cv-chat-h b {
+    font-size: 13.5px;
+  }
+  .cv-chat-h small {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .cv-msgs {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .cv-day {
+    align-self: center;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 10px;
+  }
+  .cv-msg {
+    max-width: 72%;
+    padding: 8px 11px 6px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    align-self: flex-start;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .cv-msg.agent,
+  .cv-msg.human {
+    align-self: flex-end;
+    background: var(--accent-soft);
+    border-color: transparent;
+  }
+  .cv-msg small {
+    display: block;
+    text-align: right;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .cv-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent-ink);
+    margin-bottom: 2px;
+  }
+  .cv-compose {
+    padding: 10px 16px 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .cv-compose-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+  .cv-compose .hx-input {
+    opacity: 0.7;
+  }
+  .cv-send {
+    margin-left: auto;
+    color: var(--muted);
+  }
+
+  .cv-info {
+    border-left: 1px solid var(--border);
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .cv-info h5 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    font-family: var(--font-latin);
+    font-weight: 600;
+  }
+  .cv-info dl {
+    margin: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .cv-info dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .cv-info dt {
+    color: var(--muted);
+  }
+  .cv-info dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+  }
+  .cv-window {
+    display: flex;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 9px;
+    background: var(--hx-wa-soft);
+    color: var(--hx-wa);
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+  .cv-window span {
+    color: var(--text-2);
+  }
+  .cv-window b {
+    color: var(--hx-wa);
+  }
+  .cv-confirm {
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+</style>

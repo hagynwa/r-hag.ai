@@ -1,0 +1,227 @@
+---
+/**
+ * Tabbed gallery of the Hag.AI WhatsApp Agents product screens (mock UI, sample data).
+ * Screens are always English; tabs and captions follow `lang`.
+ * Usage: <ProductScreens lang="en" />
+ */
+import SignIn from './SignIn.astro';
+import Businesses from './Businesses.astro';
+import Conversation from './Conversation.astro';
+import AgentSettings from './AgentSettings.astro';
+import WhatsAppConnection from './WhatsAppConnection.astro';
+import UsageBilling from './UsageBilling.astro';
+
+interface Props {
+  lang?: 'en' | 'he';
+}
+const { lang = 'en' } = Astro.props;
+
+const dict = {
+  en: {
+    label: 'Product screens',
+    note: 'Screens from the product with sample data. Business names and phone numbers are fictional.',
+    items: [
+      ['Sign up', 'Sign up', 'A business owner creates an account with a work email. The business connects its WhatsApp number in the next step.'],
+      ['Businesses', 'Your businesses', 'One account can manage several businesses. Each business is a separate, isolated workspace with its own WhatsApp number, agent, knowledge and billing.'],
+      ['Conversations', 'Conversations', 'The WhatsApp inbox of one business. The agent answers customers, collects order details, and a team member can take over at any time.'],
+      ['Agent', 'Agent and knowledge', 'Each business writes its own instructions, chooses tools such as hand-off to a human, and adds the sources the agent answers from.'],
+      ['WhatsApp', 'WhatsApp connection', 'The business connects its own WhatsApp Business Account through YCloud Embedded Signup. Status, quality rating and messaging limit are shown per business.'],
+      ['Usage & billing', 'Usage and billing', 'Usage is counted per business: messages and AI requests. Billing is a monthly base fee plus usage, with monthly and daily spending caps.'],
+    ],
+  },
+  he: {
+    label: 'מסכי המוצר',
+    note: 'מסכים מהמוצר עם נתוני דוגמה. שמות העסקים ומספרי הטלפון בדויים.',
+    items: [
+      ['הרשמה', 'הרשמה', 'בעל העסק פותח חשבון עם אימייל עבודה. את מספר הוואטסאפ של העסק מחברים בשלב הבא.'],
+      ['העסקים שלי', 'העסקים שלי', 'חשבון אחד יכול לנהל כמה עסקים. כל עסק הוא סביבת עבודה נפרדת ומבודדת, עם מספר וואטסאפ, סוכן, ידע וחיוב משלו.'],
+      ['שיחות', 'שיחות', 'תיבת הוואטסאפ של עסק אחד. הסוכן עונה ללקוחות ואוסף פרטי הזמנה, ואיש צוות יכול להשתלט על השיחה בכל רגע.'],
+      ['סוכן', 'סוכן ובסיס ידע', 'כל עסק כותב הנחיות משלו, בוחר כלים כמו העברה לנציג אנושי, ומוסיף את המקורות שהסוכן עונה מהם.'],
+      ['וואטסאפ', 'חיבור וואטסאפ', 'העסק מחבר את חשבון WhatsApp Business שלו דרך YCloud Embedded Signup. סטטוס, דירוג איכות ומגבלת הודעות מוצגים לכל עסק בנפרד.'],
+      ['שימוש וחיוב', 'שימוש וחיוב', 'השימוש נספר לכל עסק: הודעות ובקשות AI. החיוב הוא דמי בסיס חודשיים ועוד שימוש, עם תקרות הוצאה חודשית ויומית.'],
+    ],
+  },
+}[lang];
+
+const uid = `ps-${lang}`;
+---
+
+<section class="ps" data-ps aria-label={dict.label}>
+  <div class="ps-tabs" role="tablist" aria-label={dict.label}>
+    {
+      dict.items.map(([tab], i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${uid}-tab-${i}`}
+          aria-controls={`${uid}-panel-${i}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+        >
+          <span class="ps-n">{i + 1}</span>
+          {tab}
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    dict.items.map(([, title, caption], i) => (
+      <figure class="ps-panel" role="tabpanel" id={`${uid}-panel-${i}`} aria-labelledby={`${uid}-tab-${i}`} hidden={i !== 0}>
+        <div class="ps-stage" dir="ltr" aria-hidden="true">
+          <div class="ps-scaler">
+            {i === 0 && <SignIn step="email" />}
+            {i === 1 && <Businesses />}
+            {i === 2 && <Conversation tenant="bakery" />}
+            {i === 3 && <AgentSettings />}
+            {i === 4 && <WhatsAppConnection state="connected" />}
+            {i === 5 && <UsageBilling />}
+          </div>
+        </div>
+        <figcaption>
+          <strong>{title}.</strong> {caption}
+        </figcaption>
+      </figure>
+    ))
+  }
+  <p class="ps-note">{dict.note}</p>
+</section>
+
+<script>
+  const FRAME_W = 1200;
+  function fit(root: HTMLElement) {
+    root.querySelectorAll<HTMLElement>('.ps-panel:not([hidden]) .ps-stage').forEach((stage) => {
+      const s = stage.clientWidth / FRAME_W;
+      if (s > 0) stage.style.setProperty('--ps-s', String(s));
+    });
+  }
+  document.querySelectorAll<HTMLElement>('[data-ps]').forEach((root) => {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+    const select = (i: number, focus = false) => {
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-selected', String(i === j));
+        t.tabIndex = i === j ? 0 : -1;
+      });
+      panels.forEach((p, j) => (p.hidden = i !== j));
+      if (focus) tabs[i].focus();
+      tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      fit(root);
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(i));
+      t.addEventListener('keydown', (e) => {
+        const rtl = getComputedStyle(root).direction === 'rtl';
+        const next = rtl ? 'ArrowLeft' : 'ArrowRight';
+        const prev = rtl ? 'ArrowRight' : 'ArrowLeft';
+        let k = -1;
+        if (e.key === next) k = (i + 1) % tabs.length;
+        else if (e.key === prev) k = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') k = 0;
+        else if (e.key === 'End') k = tabs.length - 1;
+        if (k >= 0) {
+          e.preventDefault();
+          select(k, true);
+        }
+      });
+    });
+    new ResizeObserver(() => fit(root)).observe(root);
+    fit(root);
+  });
+</script>
+
+<style>
+  .ps {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .ps-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    scrollbar-width: none;
+  }
+  .ps-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .ps-tabs button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ps-tabs button:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .ps-tabs button[aria-selected='true'] {
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+  }
+  .ps-tabs button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .ps-n {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 0.72rem;
+    background: var(--surface-2);
+    color: var(--text-2);
+  }
+  .ps-tabs button[aria-selected='true'] .ps-n {
+    background: rgba(255, 255, 255, 0.2);
+    color: inherit;
+  }
+  .ps-panel {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ps-panel[hidden] {
+    display: none;
+  }
+  .ps-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1200 / 750;
+  }
+  .ps-scaler {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    transform: scale(var(--ps-s, 0.5));
+  }
+  .ps-panel figcaption {
+    color: var(--text-2);
+    font-size: 0.98rem;
+    max-width: 72ch;
+  }
+  .ps-panel figcaption strong {
+    color: var(--text);
+  }
+  .ps-note {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+</style>

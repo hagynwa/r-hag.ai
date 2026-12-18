@@ -1,0 +1,97 @@
+---
+import DocShell from '../components/DocShell.astro';
+import { contact } from '../data/experience';
+
+const mail = `mailto:${contact.email}`;
+---
+
+<!-- DRAFT: requires legal review before general availability -->
+<DocShell
+  title="Security & Data Processing | Hag.AI WhatsApp Agents"
+  description="How Hag.AI WhatsApp Agents isolates each business's data, verifies webhooks, protects secrets and processes data on behalf of businesses."
+  path="/security/"
+>
+  <p class="doc-meta">This document applies to the Hag.AI WhatsApp Agents pilot.</p>
+  <h1>Security &amp; Data Processing</h1>
+  <p class="doc-meta">Last updated: December 2026</p>
+
+  <p>
+    Hag.AI WhatsApp Agents is one service shared by many businesses. This page describes how each business's data is
+    kept separate and protected, and the terms under which we process data on a business's behalf. We do not currently
+    hold third-party security certifications.
+  </p>
+
+  <h2 id="isolation">1. Multi-tenant isolation</h2>
+  <ul>
+    <li><strong>Row-level security on every table.</strong> Every table that holds business data carries the business (tenant) identifier, with row-level security enabled and forced in the database. Automated tests check that one business cannot read, write or update another business's rows.</li>
+    <li><strong>Tenant context per transaction.</strong> Server-side database access runs inside a transaction scoped to a single business, so queries only see that business's rows.</li>
+    <li><strong>Trusted source of the tenant.</strong> The business is identified only from a verified webhook (by mapping the receiving WhatsApp number to its business) or from an authenticated user session. It is never taken from message content or request parameters.</li>
+    <li><strong>Separate WhatsApp accounts.</strong> Each business connects its own WhatsApp Business Account and number. Numbers are not shared between businesses.</li>
+  </ul>
+
+  <h2 id="webhooks">2. Signed webhooks</h2>
+  <p>
+    Incoming WhatsApp events are accepted only with a valid HMAC-SHA256 signature computed over the exact raw request
+    body, compared in constant time, and with a timestamp inside a short tolerance window to block replays. Unsigned or
+    invalid requests are rejected. Duplicate deliveries are detected and processed once.
+  </p>
+
+  <h2 id="encryption">3. Encryption and secrets</h2>
+  <ul>
+    <li>All connections between the user, the application, the database and external providers use TLS.</li>
+    <li>API keys and signing secrets are stored in the hosting provider's secret store, never in source code, and are never printed in logs.</li>
+    <li>Card data is held by the payment provider. We store only a token.</li>
+  </ul>
+
+  <h2 id="access">4. Least privilege</h2>
+  <ul>
+    <li>Database roles are granted only the privileges they need. Anonymous access to business data is revoked.</li>
+    <li>Use of the privileged service role, which bypasses row-level security, is limited to a reviewed allowlist of system operations (such as webhook intake and billing).</li>
+    <li>Administrative actions are recorded in an audit log.</li>
+  </ul>
+
+  <h2 id="integrity">5. Integrity of records</h2>
+  <ul>
+    <li>The audit log, usage events and billing ledger are <strong>append-only</strong>: the database rejects updates and deletions. Corrections are new reversal entries.</li>
+    <li>Every external side effect (sending a message, charging a card) uses an idempotency key, so retries and duplicate events do not cause double sends or double charges.</li>
+  </ul>
+
+  <h2 id="logging">6. Logging</h2>
+  <p>Application logs contain no personal data (such as message text or phone numbers) and no secret values.</p>
+
+  <h2 id="environments">7. Staging and production</h2>
+  <p>
+    Testing happens in a staging environment that is separated from production: it uses its own database schema, its own data and its own configuration.
+    Staging data is deleted automatically after 7 days.
+  </p>
+
+  <h2 id="incidents">8. Incident notification</h2>
+  <p>
+    If we become aware of a security incident affecting a business's data, we will notify the affected business
+    without undue delay, with the information we have about the incident and the steps taken, and we will assist the
+    business with any notification it must make to authorities or customers.
+  </p>
+
+  <h2 id="dpa">9. Data processing terms</h2>
+  <p>
+    For message data of a business's customers, the business is the controller and Hag.AI is the processor. As
+    processor, Hag.AI:
+  </p>
+  <ul>
+    <li>processes that data only to provide the Service and on the business's documented instructions;</li>
+    <li>ensures that anyone with access to it is bound by confidentiality;</li>
+    <li>applies the security measures described on this page;</li>
+    <li>uses only the sub-processors listed in the <a href="/privacy/#sub-processors">Privacy Policy</a>, and gives notice before adding or replacing one;</li>
+    <li>assists the business in responding to data subject requests and in meeting its security and notification obligations;</li>
+    <li>does not use the data to train AI models or for its own purposes;</li>
+    <li>on termination, deletes the business's conversation data (after any export the business requested), except records it must keep by law, such as billing records.</li>
+  </ul>
+  <p>These terms form part of the <a href="/terms/">Terms of Service</a>.</p>
+
+  <h2 id="disclosure">10. Responsible disclosure</h2>
+  <p>
+    If you believe you have found a security vulnerability, please email <a href={mail}>{contact.email}</a> with the
+    details. Please do not access other businesses' data or disrupt the Service while testing. We will acknowledge your
+    report and keep you informed.
+  </p>
+</DocShell>

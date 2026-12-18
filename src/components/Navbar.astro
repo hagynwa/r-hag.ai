@@ -18,8 +18,8 @@ const home = Astro.props.home ?? '';
 const altHref = Astro.props.altHref ?? pathOf(other);
 
 const links = [
-  [`${home}#work`, t.nav.work],
   [botsPathOf(lang), t.nav.bots],
+  [`${home}#work`, t.nav.work],
   [`${home}#principles`, t.nav.principles],
   [`${home}#experience`, t.nav.experience],
   [`${home}#contact`, t.nav.contact],
@@ -39,7 +39,7 @@ const links = [
     </a>
 
     <nav class="links" id="navLinks" aria-label="Primary">
-      {links.map(([href, label]) => <a href={href}>{label}</a>)}
+      {links.map(([href, label], i) => <a href={href} class:list={{ product: i === 0 }}>{label}</a>)}
     </nav>
 
     <div class="tools">
@@ -177,6 +177,10 @@ const links = [
   }
   .links a:hover {
     color: var(--text);
+  }
+  .links a.product {
+    color: var(--accent-ink);
+    font-weight: 600;
   }
   .links a:hover::after {
     transform: scaleX(1);

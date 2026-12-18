@@ -1,0 +1,52 @@
+---
+/**
+ * Shell for English-only product pages (docs, privacy, terms, security):
+ * site navbar and footer around a readable prose column.
+ */
+import { pathOf, botsPathOf } from '../i18n';
+import Layout from '../layouts/Layout.astro';
+import Navbar from './Navbar.astro';
+import Footer from './Footer.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Path of this page, e.g. '/docs/'. Used for canonical; English only. */
+  path: string;
+  /** Wider column for pages with diagrams. */
+  wide?: boolean;
+}
+
+const { title, description, path, wide = false } = Astro.props;
+---
+
+<Layout lang="en" title={title} description={description} paths={{ en: path, he: path }}>
+  <Navbar lang="en" home={pathOf('en')} altHref={botsPathOf('he')} />
+  <main id="main" class:list={['doc', { wide }]}>
+    <div class="container doc-col">
+      <slot />
+    </div>
+  </main>
+  <Footer lang="en" />
+</Layout>
+
+<style is:global>
+  .doc { padding-block: calc(var(--nav-h) + 2.5rem) 4rem; }
+  .doc .doc-col { max-width: 780px; }
+  .doc.wide .doc-col { max-width: 1040px; }
+  .doc h1 { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.7rem); line-height: 1.15; margin: 0.4rem 0 1rem; }
+  .doc h2 { font-family: var(--font-display); font-size: 1.45rem; margin: 2.6rem 0 0.8rem; scroll-margin-top: calc(var(--nav-h) + 1rem); }
+  .doc h3 { font-size: 1.1rem; margin: 1.6rem 0 0.5rem; }
+  .doc p, .doc li { color: var(--text-2); line-height: 1.7; }
+  .doc ul, .doc ol { padding-inline-start: 1.3rem; }
+  .doc ul { list-style: disc; }
+  .doc ol { list-style: decimal; }
+  .doc .toc ul, .doc .toc ol { list-style: none; }
+  .doc li + li { margin-top: 0.3rem; }
+  .doc a { color: var(--accent-ink); }
+  .doc code { font-family: var(--font-mono); font-size: 0.88em; background: var(--surface-2); padding: 0.1em 0.35em; border-radius: 5px; }
+  .doc table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; display: block; overflow-x: auto; }
+  .doc th, .doc td { text-align: start; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .doc th { color: var(--text); font-weight: 600; }
+  .doc .doc-meta { color: var(--muted); font-size: 0.9rem; }
+</style>

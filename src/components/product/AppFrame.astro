@@ -1,0 +1,621 @@
+---
+/**
+ * Mock app chrome for the Hag.AI WhatsApp Agents product screens.
+ * Fixed logical size (1200 x 750) so screens look identical everywhere;
+ * the parent scales it to fit (see ProductScreens.astro).
+ * All content is sample data; screens are always English (dir="ltr").
+ */
+import PIcon from './PIcon.astro';
+import type { PIconName } from './icons';
+import { TENANTS, USER_EMAIL, type TenantId } from './data';
+
+export type NavKey = 'conversations' | 'agent' | 'knowledge' | 'whatsapp' | 'usage' | 'settings' | 'businesses';
+
+interface Props {
+  /** Current business (workspace). Omit for the signed-out frame (no sidebar). */
+  tenant?: TenantId;
+  active?: NavKey;
+  title?: string;
+  subtitle?: string;
+  /** Show the business switcher menu open. */
+  menuOpen?: boolean;
+  /** Small label shown in the window title bar. */
+  windowTitle?: string;
+  id?: string;
+  class?: string;
+}
+
+const { tenant, active, title, subtitle, menuOpen = false, id, class: cls = '' } = Astro.props;
+const t = tenant ? TENANTS[tenant] : undefined;
+const windowTitle = Astro.props.windowTitle ?? (t ? `Hag.AI · ${t.name}` : 'Hag.AI · Sign in');
+
+const nav: { key: NavKey; label: string; icon: PIconName; badge?: string }[] = [
+  { key: 'conversations', label: 'Conversations', icon: 'chat', badge: tenant === 'dental' ? '2' : '1' },
+  { key: 'agent', label: 'Agent', icon: 'bot' },
+  { key: 'knowledge', label: 'Knowledge', icon: 'book' },
+  { key: 'whatsapp', label: 'WhatsApp', icon: 'bubble' },
+  { key: 'usage', label: 'Usage & billing', icon: 'chart' },
+  { key: 'settings', label: 'Settings', icon: 'settings' },
+];
+---
+
+<div class={`hx-frame ${cls}`} dir="ltr" lang="en" id={id} data-tenant={tenant}>
+  <div class="hx-window">
+    <span class="hx-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="hx-wtitle"><PIcon name="lock" size={11} /> {windowTitle}</span>
+    <span class="hx-sample">Sample data</span>
+  </div>
+
+  {
+    t ? (
+      <div class="hx-app">
+        <aside class="hx-side">
+          <div class="hx-brand">
+            <span class="hx-logo" aria-hidden="true">H</span>
+            <span>
+              Hag.AI <small>WhatsApp Agents</small>
+            </span>
+          </div>
+
+          <div class="hx-switch-wrap">
+            <button class="hx-switch" type="button" tabindex="-1" data-demo="tenant-switch" aria-label="Switch business">
+              <span class="hx-av" style={`background:${t.color}`} data-demo="tenant-av">{t.initials}</span>
+              <span class="hx-switch-txt">
+                <b data-demo="tenant-name">{t.name}</b>
+                <small data-demo="tenant-phone">{t.connected ? t.phone : 'WhatsApp not connected'}</small>
+              </span>
+              <PIcon name="chevron" size={14} />
+            </button>
+            <div class={`hx-menu ${menuOpen ? 'is-open' : ''}`} data-demo="tenant-menu">
+              <div class="hx-menu-h">Your businesses</div>
+              {Object.values(TENANTS).map((b) => (
+                <div class={`hx-menu-i ${b.id === tenant ? 'is-cur' : ''}`} data-demo={`tenant-opt-${b.id}`}>
+                  <span class="hx-av sm" style={`background:${b.color}`}>{b.initials}</span>
+                  <span>
+                    <b>{b.name}</b>
+                    <small>{b.connected ? b.phone : 'Setup: connect WhatsApp'}</small>
+                  </span>
+                  {b.id === tenant && <PIcon name="check" size={14} />}
+                </div>
+              ))}
+              <div class="hx-menu-i add">
+                <PIcon name="plus" size={14} /> Add business
+              </div>
+            </div>
+          </div>
+
+          <nav class="hx-nav" aria-label="App sections (sample)">
+            {nav.map((n) => (
+              <span class={`hx-nav-i ${active === n.key ? 'is-on' : ''}`} data-demo={`nav-${n.key}`}>
+                <PIcon name={n.icon} size={16} />
+                {n.label}
+                {n.badge && <em>{n.badge}</em>}
+              </span>
+            ))}
+          </nav>
+
+          <div class="hx-side-foot">
+            <span class={`hx-nav-i ${active === 'businesses' ? 'is-on' : ''}`} data-demo="nav-businesses">
+              <PIcon name="grid" size={16} /> All businesses
+            </span>
+            <div class="hx-me">
+              <span class="hx-av sm me">
+                <PIcon name="user" size={12} />
+              </span>
+              <span>{USER_EMAIL}</span>
+            </div>
+          </div>
+        </aside>
+
+        <main class="hx-main">
+          {title && (
+            <header class="hx-top">
+              <div>
+                <h3>{title}</h3>
+                {subtitle && <p>{subtitle}</p>}
+              </div>
+              <div class="hx-top-act">
+                <slot name="actions" />
+              </div>
+            </header>
+          )}
+          <div class="hx-body">
+            <slot />
+          </div>
+        </main>
+      </div>
+    ) : (
+      <div class="hx-bare">
+        <slot />
+      </div>
+    )
+  }
+</div>
+
+<style is:global>
+  /* ---------- frame ---------- */
+  .hx-frame {
+    --hx-w: 1200px;
+    --hx-h: 750px;
+    --hx-wa: #1faa59;
+    --hx-wa-soft: rgba(31, 170, 89, 0.12);
+    --hx-warn: #b45309;
+    --hx-warn-soft: #fdefd6;
+    width: var(--hx-w);
+    height: var(--hx-h);
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    overflow: hidden;
+    font-family: var(--font-latin);
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+    box-shadow: var(--shadow-md);
+  }
+  [data-theme='dark'] .hx-frame {
+    --hx-warn: #f0b054;
+    --hx-warn-soft: rgba(240, 176, 84, 0.14);
+    --hx-wa: #35c776;
+    --hx-wa-soft: rgba(53, 199, 118, 0.14);
+  }
+  .hx-frame *,
+  .hx-frame *::before,
+  .hx-frame *::after {
+    box-sizing: border-box;
+  }
+  .hx-frame h3,
+  .hx-frame h4,
+  .hx-frame h5 {
+    font-family: var(--font-display);
+    color: var(--text);
+    margin: 0;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+  .hx-frame p {
+    margin: 0;
+  }
+  .hx-frame button {
+    font: inherit;
+  }
+
+  .hx-window {
+    height: 34px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .hx-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .hx-dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border-strong);
+  }
+  .hx-wtitle {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .hx-sample {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px dashed var(--border-strong);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+
+  .hx-app {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 232px 1fr;
+    min-height: 0;
+  }
+  .hx-bare {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* ---------- sidebar ---------- */
+  .hx-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 12px;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    min-height: 0;
+  }
+  .hx-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    padding: 0 4px;
+  }
+  .hx-brand small {
+    display: block;
+    font-family: var(--font-latin);
+    font-weight: 500;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: -2px;
+  }
+  .hx-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: var(--grad);
+    color: #fff;
+    font-weight: 800;
+  }
+  .hx-switch-wrap {
+    position: relative;
+  }
+  .hx-switch {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 9px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: default;
+    text-align: left;
+  }
+  .hx-switch-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .hx-switch-txt b,
+  .hx-menu-i b {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hx-switch-txt small,
+  .hx-menu-i small {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hx-av {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .hx-av.sm {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+    border-radius: 7px;
+  }
+  .hx-av.me {
+    background: var(--surface-2);
+    color: var(--text-2);
+  }
+  .hx-menu {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 260px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+  }
+  .hx-menu.is-open {
+    display: block;
+  }
+  .hx-menu-h {
+    padding: 6px 8px 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .hx-menu-i {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    color: var(--accent);
+  }
+  .hx-menu-i > span:not(.hx-av) {
+    flex: 1;
+    min-width: 0;
+  }
+  .hx-menu-i.is-cur,
+  .hx-menu-i.is-hover {
+    background: var(--surface-2);
+  }
+  .hx-menu-i.add {
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    margin-top: 4px;
+    padding-top: 9px;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  .hx-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .hx-nav-i {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--text-2);
+    font-weight: 500;
+  }
+  .hx-nav-i em {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--accent);
+    color: var(--on-accent);
+    border-radius: 999px;
+    padding: 0 7px;
+  }
+  .hx-nav-i.is-on {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .hx-side-foot {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .hx-me {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 6px;
+  }
+
+  /* ---------- main ---------- */
+  .hx-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--surface);
+  }
+  .hx-top {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hx-top h3 {
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .hx-top p {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .hx-top-act {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .hx-body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+  .hx-pad {
+    padding: 20px 24px;
+  }
+
+  /* ---------- shared UI atoms ---------- */
+  .hx-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 13px;
+    border: 1px solid transparent;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    white-space: nowrap;
+    cursor: default;
+  }
+  .hx-btn.ghost {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .hx-btn.wa {
+    background: var(--hx-wa);
+    color: #fff;
+  }
+  .hx-btn.sm {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .hx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .hx-chip::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .hx-chip.nodot::before {
+    display: none;
+  }
+  .hx-chip.ok {
+    background: var(--hx-wa-soft);
+    color: var(--hx-wa);
+  }
+  .hx-chip.warn {
+    background: var(--hx-warn-soft);
+    color: var(--hx-warn);
+  }
+  .hx-chip.acc {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .hx-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .hx-card h4 {
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hx-card .hx-sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .hx-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin-bottom: 5px;
+  }
+  .hx-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .hx-input.focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .hx-input > svg:last-child:not(:first-child) {
+    margin-left: auto;
+    color: var(--muted);
+  }
+  .hx-input .ph {
+    color: var(--muted);
+  }
+  .hx-mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .hx-toggle {
+    flex: none;
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    position: relative;
+  }
+  .hx-toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.2s;
+  }
+  .hx-toggle.on {
+    background: var(--accent);
+  }
+  .hx-toggle.on::after {
+    left: 16px;
+  }
+  .hx-muted {
+    color: var(--muted);
+  }
+  .hx-caret {
+    display: inline-block;
+    width: 1.5px;
+    height: 1.1em;
+    background: var(--accent);
+    vertical-align: text-bottom;
+    margin-left: 1px;
+  }
+</style>

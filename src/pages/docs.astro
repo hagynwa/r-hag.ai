@@ -1,0 +1,343 @@
+---
+import DocShell from '../components/DocShell.astro';
+import ArchitectureDiagram from '../components/docs/ArchitectureDiagram.astro';
+import SequenceDiagram from '../components/docs/SequenceDiagram.astro';
+
+const toc = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'architecture', label: 'Architecture' },
+  { id: 'multi-tenancy', label: 'Multi-tenancy and isolation' },
+  { id: 'connect-whatsapp', label: 'Connecting WhatsApp through YCloud' },
+  { id: 'message-flow', label: 'Message flow' },
+  { id: 'billing', label: 'Usage metering and billing' },
+  { id: 'security', label: 'Security and privacy' },
+  { id: 'limitations', label: 'Known limitations' },
+  { id: 'support', label: 'Contact and support' },
+];
+---
+
+<DocShell
+  title="Documentation · Hag.AI WhatsApp Agents"
+  description="Technical documentation for Hag.AI WhatsApp Agents: architecture, multi-tenant isolation, WhatsApp onboarding through YCloud Embedded Signup, message flow, usage metering and security."
+  path="/docs/"
+  wide
+>
+  <p class="doc-meta">Hag.AI WhatsApp Agents · Documentation · Last updated: December 2026</p>
+  <h1>Hag.AI WhatsApp Agents: technical documentation</h1>
+  <p>
+    This document describes how the platform works: its architecture, how businesses are isolated from
+    each other, how a business connects its WhatsApp number through YCloud, what happens to each message,
+    how usage is metered and billed, and the current limitations.
+  </p>
+
+  <nav class="toc" aria-label="Contents">
+    <p class="toc-title">Contents</p>
+    <ol>
+      {toc.map((t) => <li><a href={`#${t.id}`}>{t.label}</a></li>)}
+    </ol>
+  </nav>
+
+  <!-- 1 -->
+  <h2 id="overview">1. Overview</h2>
+  <p>
+    Hag.AI WhatsApp Agents is a multi-tenant software-as-a-service platform for small businesses in Israel.
+    Each business gets an AI agent that answers its customers on the business's own WhatsApp number, around
+    the clock, in Hebrew or English. The agent answers from the business's information (services, hours,
+    address, prices) and hands the conversation to the owner when a person is needed.
+  </p>
+  <ul>
+    <li><strong>One product, many businesses.</strong> Every business runs on the same deployment, codebase and database. There is no per-customer server, fork or custom build.</li>
+    <li><strong>Each business has its own WhatsApp account.</strong> A business connects its own WhatsApp Business Account (WABA) through YCloud Embedded Signup. One WABA per business, never shared.</li>
+    <li><strong>Two steps for the business.</strong> Save a payment card, then connect the WhatsApp number. No technical terms are shown to the business.</li>
+    <li><strong>Pay for usage.</strong> A fixed monthly base fee plus metered usage (WhatsApp messages and AI), charged once a month.</li>
+  </ul>
+  <p><strong>Status:</strong> pilot with first businesses.</p>
+
+  <!-- 2 -->
+  <h2 id="architecture">2. Architecture</h2>
+  <p>
+    The platform is one multi-tenant backend made of two services built from the same repository: a
+    <strong>web app</strong> (webhook endpoint, business portal, operator admin, onboarding pages) and a
+    <strong>worker</strong> (message processing, billing jobs, reconciliation, notifications). Both use one
+    Postgres database with row-level security. Every external vendor sits behind an internal interface
+    (WhatsApp provider, LLM provider, payment provider, notifier), so business logic never depends on a
+    vendor SDK directly.
+  </p>
+
+  <ArchitectureDiagram />
+
+  <table>
+    <thead>
+      <tr><th>Component</th><th>Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>YCloud</td><td>WhatsApp Business Solution Provider. Hosts each business's WABA under the platform's Tech Partner account, delivers webhooks and sends messages.</td></tr>
+      <tr><td>Web app: webhook endpoint</td><td>Verifies the YCloud signature on the raw body, stores the event once, enqueues a job and acknowledges. It never calls the LLM or sends messages inside the request.</td></tr>
+      <tr><td>Job queue</td><td>Postgres-backed queue (no separate broker). Message jobs are processed in order per conversation; status jobs are unordered.</td></tr>
+      <tr><td>Worker</td><td>Resolves the business, checks its status, runs the agent, sends the reply once, records usage. Failed jobs are retried and then dead-lettered with an operator alert.</td></tr>
+      <tr><td>LLM</td><td>Google Gemini, called through a thin adapter. The model is part of each agent's configuration.</td></tr>
+      <tr><td>Postgres</td><td>All tenant data. Row-level security is enabled and forced on every table; usage, ledger and audit tables are append-only.</td></tr>
+      <tr><td>Business portal and admin</td><td>One application with separate roles: a business sees only its own status, usage and invoices; the platform operator manages businesses, agents and caps, with every action audited.</td></tr>
+      <tr><td>Billing</td><td>Monthly close, interim charges, caps and the business status machine. Charges a tokenized card through a payment provider.</td></tr>
+      <tr><td>Notifications</td><td>Email to the business (monthly invoice, failed charge, 80% of cap, suspension, reactivation) and alerts to the operator. Each notification is sent at most once.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The platform runs in the cloud with separate <strong>staging</strong> and <strong>production</strong>
+    environments. Changes reach staging after automated tests pass and are promoted to production
+    manually.
+  </p>
+
+  <!-- 3 -->
+  <h2 id="multi-tenancy">3. Multi-tenancy and isolation</h2>
+  <p>
+    A <strong>tenant</strong> is one business. Isolation between tenants is enforced by the server and the
+    database, never by the AI model.
+  </p>
+  <h3>Tenant model</h3>
+  <ul>
+    <li>Every tenant-owned table carries a <code>tenant_id</code>: users, numbers, agents, conversations, messages, usage events, charges, ledger, notifications, audit log and more.</li>
+    <li>Each business has its own WABA and number. A business phone number (E.164) is globally unique: one number belongs to exactly one tenant.</li>
+    <li>Each business has its own agent configuration (instructions, allowed tools, model). Conversation history is loaded only for the same tenant and the same customer.</li>
+  </ul>
+  <h3>Where the tenant comes from</h3>
+  <p>The tenant of any operation is derived from exactly two sources:</p>
+  <ol>
+    <li>the business number of a webhook whose signature has been verified, looked up in the platform's number-to-tenant mapping; or</li>
+    <li>the session of a logged-in user, linked to one tenant.</li>
+  </ol>
+  <p>
+    It is never taken from a request body, a URL parameter or anything the LLM produces. Agent tools
+    receive the tenant from the server context; the tool schemas exposed to the model contain no tenant
+    field, so a prompt cannot make a tool act on another business.
+  </p>
+  <h3>Database enforcement</h3>
+  <ul>
+    <li><strong>Row-level security on every table</strong>, enabled and forced. An automated test fails if a table is added without policies.</li>
+    <li><strong>Per-transaction tenant context.</strong> Server code reaches tenant data through a <code>withTenant</code> helper that sets the tenant for one transaction only, so row-level security applies to server code too. The setting is transaction-local and cannot leak to the next user of a pooled connection.</li>
+    <li><strong>Composite foreign keys</strong> <code>(tenant_id, parent_id)</code> on child tables, so a row can never reference another tenant's parent row.</li>
+    <li><strong>Append-only tables.</strong> Usage events, the ledger and the audit log reject updates and deletes for every database role. Corrections are new reversal entries.</li>
+    <li><strong>Limited service role.</strong> Bypassing row-level security is allowed only for a closed list of system reasons (webhook routing, inbound ingest, billing, operator admin, onboarding, reconciliation, retention), each with documented callers and rules.</li>
+    <li><strong>Least privilege.</strong> Business users can read only their own tenant's rows and cannot write tables directly; anonymous access has no grants.</li>
+  </ul>
+  <p>
+    Automated isolation tests run in CI for every table and every operation (select, insert, update,
+    delete): a user or server context of business A, acting on business B's rows, gets zero rows or an
+    error.
+  </p>
+  <h3>Tenant states</h3>
+  <p>Each business moves through one state machine. Only a single function changes the state, and every change is written to the audit log.</p>
+  <table>
+    <thead>
+      <tr><th>State</th><th>Meaning</th><th>Agent answers customers?</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>invited</code></td><td>Account created, onboarding not finished.</td><td>No</td></tr>
+      <tr><td><code>active</code></td><td>Card on file, number connected, in good standing.</td><td>Yes</td></tr>
+      <tr><td><code>past_due</code></td><td>A charge failed. The charge is retried every 24 hours, up to three retries.</td><td>Yes, during the retry period</td></tr>
+      <tr><td><code>suspended</code></td><td>Retries exhausted, card removed, or suspended by the operator. Returns to active when the card is updated and the balance is paid.</td><td>No: one fixed notice per customer per 24 hours</td></tr>
+      <tr><td><code>capped</code></td><td>The business's spending cap was reached. Returns to active when the cap is raised or a new period starts.</td><td>No: one fixed notice per customer per 24 hours</td></tr>
+      <tr><td><code>closed</code></td><td>30 days after suspension. The number is disconnected and conversation data is deleted; ledger and invoices are kept as required by law.</td><td>No</td></tr>
+    </tbody>
+  </table>
+  <p>
+    In a non-serving state, incoming webhooks are still received and recorded, but no LLM is called and
+    no cost is incurred except the single fixed notice.
+  </p>
+
+  <!-- 4 -->
+  <h2 id="connect-whatsapp">4. Connecting WhatsApp through YCloud</h2>
+  <p>
+    The platform is built on YCloud's Tech Partner program. A business connects its number through
+    YCloud's onboarding (Embedded Signup, or YCloud's hosted Partner Direct Link). The new WABA is created
+    under the platform's partner account and uses YCloud's credit line, so the business does not need to
+    add a payment method at Meta.
+  </p>
+  <h3>Steps for the business</h3>
+  <ol>
+    <li><strong>Open the onboarding link</strong> and enter the business name and email.</li>
+    <li><strong>Save a card</strong> on the payment provider's secure page. No charge is made at this step.</li>
+    <li><strong>Connect WhatsApp.</strong> The business signs in with Facebook in the signup window, chooses or creates its Meta business, enters the WhatsApp number and verifies it with a code sent by SMS or voice call.</li>
+    <li><strong>Ready.</strong> The platform links the number to the business, the agent is configured with the business's information, and the business sees a confirmation.</li>
+  </ol>
+  <h3>What happens behind the scenes</h3>
+  <ol>
+    <li>The platform creates a one-time onboarding link tied to the business, with an expiry. The signup callback is bound to the business through signed state, so a number can never be attached to the wrong business, and a number already registered to another business is rejected.</li>
+    <li>When signup completes, YCloud reports the new WABA. The platform confirms it belongs to the expected business and that YCloud's payment method is attached (<code>paymentMethodAttached</code>). If not, the business sees a clear message and the operator is alerted.</li>
+    <li>The platform reads the WABA's phone numbers through YCloud's partner API and stores the mapping.</li>
+  </ol>
+  <h3>What the platform stores</h3>
+  <ul>
+    <li>WABA id</li>
+    <li>Business phone number in E.164 format (the routing key for webhooks), plus Meta's phone number id and display number when available</li>
+    <li>Number status, linked to exactly one tenant</li>
+  </ul>
+  <h3>Webhook events</h3>
+  <table>
+    <thead>
+      <tr><th>Event</th><th>Use</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>whatsapp.inbound_message.received</code></td><td>A customer message to the business. Text is answered by the agent; other types get a fixed reply.</td></tr>
+      <tr><td><code>whatsapp.message.updated</code></td><td>Delivery status of messages the platform sent (sent, delivered, read, failed), with Meta pricing category and price. Used for delivery tracking and metering.</td></tr>
+      <tr><td><code>whatsapp.smb.message.echoes</code></td><td>A message the owner sent from the WhatsApp Business app (coexistence). The agent goes quiet in that conversation.</td></tr>
+      <tr><td><code>whatsapp.business_account.updated</code></td><td>Confirms a completed onboarding (partner added, payment method attached).</td></tr>
+    </tbody>
+  </table>
+  <h3>Coexistence</h3>
+  <p>
+    Where supported by Meta for the business's number and country, a business can keep using the WhatsApp
+    Business app on its phone after connecting. When the owner replies to a customer from the app, the
+    platform receives an echo and the agent stays silent in that conversation for a configurable period
+    (12 hours by default), so the owner and the agent do not talk over each other.
+  </p>
+  <h3>Disconnecting and leaving</h3>
+  <p>
+    A business can stop the service at any time. The account is suspended, which immediately stops the
+    agent from answering, and the final usage is charged. The account is then closed: the number is
+    disconnected from the platform and conversation data is deleted, while invoices and the ledger are
+    kept as required by law. Moving the WABA to another provider or to direct billing with Meta is handled
+    together with YCloud, according to YCloud's and Meta's procedures.
+  </p>
+
+  <!-- 5 -->
+  <h2 id="message-flow">5. Message flow</h2>
+  <p>What happens when a customer sends a message to a connected business:</p>
+
+  <SequenceDiagram />
+
+  <h3>In the web request</h3>
+  <ol>
+    <li><strong>Size check.</strong> Oversized bodies are rejected.</li>
+    <li><strong>Signature.</strong> The <code>YCloud-Signature</code> header is verified with HMAC-SHA256 over the exact raw body, in constant time, within a timestamp tolerance (300 seconds by default). A missing, invalid or stale signature returns 401 and nothing is written.</li>
+    <li><strong>Store and dedupe.</strong> The event is stored with its provider event id as a unique key. A redelivered event is stored once.</li>
+    <li><strong>Enqueue.</strong> A job is queued with a dedupe key, so there is at most one job per event.</li>
+    <li><strong>Fast acknowledgement.</strong> The endpoint returns 2xx right away; no AI call happens inside the request.</li>
+  </ol>
+  <h3>In the worker</h3>
+  <ol start="6">
+    <li><strong>Tenant resolution.</strong> The business number is mapped to its tenant. Unknown numbers are recorded as orphans and not answered. Status events are attributed through the platform's own record of the sent message.</li>
+    <li><strong>Status check.</strong> If the business is not in a serving state (see <a href="#multi-tenancy">tenant states</a>), the customer receives at most one fixed "service unavailable" notice per 24 hours and the agent does not run.</li>
+    <li><strong>Owner takeover.</strong> If the owner recently replied from the WhatsApp Business app, the agent stays silent.</li>
+    <li><strong>Non-text messages</strong> receive a fixed polite reply asking the customer to write in text.</li>
+    <li><strong>History window.</strong> The most recent messages (20 by default) of this business and this customer only are loaded.</li>
+    <li><strong>Agent turn.</strong> The agent's instructions, the history and the new message go to the LLM. The model may call the tools allowed for that agent, for example <code>get_business_info</code> (business details configured by the owner) and <code>notify_owner</code> (hand the conversation to a person).</li>
+    <li><strong>Guards.</strong> A cap on output tokens, a time budget for the whole turn, a maximum number of tool rounds and tool calls, a per-customer rate limit, and bot-loop detection (non-human message cadence or repeated identical messages). Replies respect WhatsApp's 4,096-character text limit.</li>
+    <li><strong>Fallback.</strong> If the LLM fails, times out or returns nothing usable, the customer receives a fixed "temporary issue, we will get back to you" reply.</li>
+    <li><strong>Send once.</strong> YCloud's send API has no server-side idempotency, so the platform claims an idempotency key in its own committed record before calling YCloud, then marks the send as sent or failed. There are no blind retries: if the outcome is ambiguous (timeout, connection loss, server error), the send is marked <em>unknown</em>, the operator is alerted, and nothing is resent automatically.</li>
+    <li><strong>Usage.</strong> Every LLM call writes a usage event with its token counts.</li>
+  </ol>
+  <h3>After sending</h3>
+  <ol start="16">
+    <li><strong>Status webhooks</strong> (<code>whatsapp.message.updated</code>) update the delivery state. Delivered messages carry Meta's final pricing category and price, which are written as metered usage. Duplicate and out-of-order statuses are handled idempotently.</li>
+  </ol>
+  <p>
+    Failed jobs are retried up to five attempts in total, then dead-lettered with an operator alert. A
+    periodic job re-queues events that were stored but never queued.
+  </p>
+
+  <!-- 6 -->
+  <h2 id="billing">6. Usage metering and billing</h2>
+  <p>
+    Pricing is a monthly base fee plus metered usage. Current rates are provided to each business before it
+    joins. Every cost is metered and attributed to its business when it happens, not when a vendor invoice
+    arrives.
+  </p>
+  <h3>What is metered</h3>
+  <table>
+    <thead>
+      <tr><th>Invoice line</th><th>Source</th><th>How it is calculated</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>WhatsApp messages</td>
+        <td>YCloud status webhooks, per delivered message</td>
+        <td>Based on Meta's per-message rates as reported by YCloud (by pricing category, such as service, utility, marketing or authentication, and by recipient country), plus a platform margin. Messages Meta reports as free, including the 1,000 free service messages per business number per month, cost nothing. Failed messages are not charged.</td>
+      </tr>
+      <tr>
+        <td>AI usage</td>
+        <td>Token counts reported by the LLM on every call</td>
+        <td>Input, output and cached tokens, multiplied by the model's price table, plus a platform margin. Recorded per call with an idempotency key, so a retry is never counted twice.</td>
+      </tr>
+      <tr>
+        <td>Base fee</td>
+        <td>Fixed per business</td>
+        <td>A fixed monthly amount, prorated in the first month. No margin is added to it.</td>
+      </tr>
+    </tbody>
+  </table>
+  <h3>How money is handled</h3>
+  <ul>
+    <li><strong>Integers only.</strong> Vendor costs are stored in micro-USD and customer charges in agorot. No floating-point arithmetic touches money. The exchange rate used is stored with the charge.</li>
+    <li><strong>Price tables in the database</strong>, with effective dates. Rate changes apply from their effective date and need no deployment.</li>
+    <li><strong>Monthly close</strong> on the first day of each month for the previous calendar month in the <code>Asia/Jerusalem</code> time zone. The close is idempotent: running it twice, or resuming after a crash, never charges twice.</li>
+    <li><strong>Invoice with three lines:</strong> base fee, WhatsApp messages, AI usage. The business portal shows the same three lines month-to-date.</li>
+    <li><strong>Interim charge.</strong> If usage within a month passes a threshold, the accrued amount is charged right away and deducted at month close.</li>
+    <li><strong>Caps.</strong> Each business has a monthly cap (with a notice at 80%) and a daily limit as protection against spam and bot loops. Reaching the cap pauses the agent until the cap is raised or a new period starts.</li>
+    <li><strong>Card on file.</strong> The card is saved once through a PCI-compliant payment provider, which returns a token. The platform never sees or stores card numbers. Each charge uses the token with an idempotency key.</li>
+    <li><strong>Reconciliation.</strong> Metered WhatsApp costs are reconciled against YCloud deductions, and AI costs against the LLM provider; differences above a threshold alert the operator.</li>
+  </ul>
+
+  <!-- 7 -->
+  <h2 id="security">7. Security and privacy</h2>
+  <h3>Data the platform stores</h3>
+  <ul>
+    <li>Business account: business name, user emails and roles, status, caps.</li>
+    <li>WhatsApp connection: WABA id, business phone number, number status.</li>
+    <li>Agent configuration: instructions, business information, allowed tools, model.</li>
+    <li>Conversations: message text between the business's customers and the agent. Customer identifiers are stored as salted hashes in conversation records.</li>
+    <li>Billing: usage events, charges, ledger, invoice references. No card numbers.</li>
+  </ul>
+  <h3>Controls</h3>
+  <ul>
+    <li><strong>Encryption in transit:</strong> all external traffic uses HTTPS (TLS).</li>
+    <li><strong>Secrets</strong> (API keys, webhook signing secrets, database credentials) live only in the hosting provider's secret store and the CI secret store, never in code or logs. The webhook verifier accepts more than one secret at a time, so signing secrets can be rotated without downtime.</li>
+    <li><strong>Signed webhooks</strong> from YCloud and from the payment provider are verified before anything is stored.</li>
+    <li><strong>No personal data in logs.</strong> Customer phone numbers appear in logs only as hashes, message content is never logged, and errors are logged by type only.</li>
+    <li><strong>Least-privilege database roles</strong> and row-level security, described in <a href="#multi-tenancy">section 3</a>.</li>
+    <li><strong>Access control:</strong> business users sign in and see only their own business. Operator access is a separate role; every operator action is written to an append-only audit log.</li>
+    <li><strong>Staging is separated from production data.</strong> Staging uses its own tables, queues and settings, separated and tested at the database level, and keeps only the last 7 days of data.</li>
+    <li><strong>Automated tests</strong> for isolation, webhook signatures, idempotency, the status machine and billing arithmetic run in CI on every change.</li>
+  </ul>
+  <p>
+    The platform processes customer conversations on behalf of each business. See the
+    <a href="/security/">Security and data processing</a> page and the <a href="/privacy/">Privacy policy</a>.
+    Use of WhatsApp is also subject to Meta's
+    <a href="https://www.whatsapp.com/legal/business-terms" rel="noopener" target="_blank">WhatsApp Business Terms of Service</a>.
+  </p>
+
+  <!-- 8 -->
+  <h2 id="limitations">8. Known limitations</h2>
+  <ul>
+    <li><strong>Pilot.</strong> The platform is in a pilot with first businesses. During the pilot, businesses join by invitation, and each agent is configured together with the business by the Hag.AI team rather than in a self-service editor.</li>
+    <li><strong>Text only.</strong> The agent reads and answers text messages. Images, voice notes, video, documents, stickers, locations, contacts and other non-text messages receive a fixed reply asking the customer to write in text. Group messages are not handled.</li>
+    <li><strong>Languages:</strong> Hebrew and English.</li>
+    <li><strong>Customer-initiated conversations only.</strong> The agent replies to customers who message the business. Outbound marketing campaigns and broadcasts are not offered.</li>
+    <li><strong>No template messages.</strong> WhatsApp allows free-form replies only within 24 hours of the customer's last message; after that, a business must use a Meta-approved template. The agent does not send template messages.</li>
+    <li><strong>One LLM provider</strong> (Google Gemini). The adapter allows switching providers through configuration, but only one is in use.</li>
+    <li><strong>One WhatsApp provider</strong> (YCloud). An outage at YCloud or Meta stops message delivery for all businesses until it recovers; YCloud's webhook retries cover short outages.</li>
+    <li><strong>Coexistence</strong> depends on Meta's support for the business's number and country.</li>
+    <li><strong>Ambiguous sends are not retried automatically.</strong> In rare cases (for example a timeout while sending) a reply may not reach the customer until the operator reviews it. This is deliberate: a missed reply is preferred over a duplicate one.</li>
+    <li><strong>Message retention</strong> for production conversations is being finalized during the pilot. Closed accounts have their conversation data deleted.</li>
+  </ul>
+
+  <!-- 9 -->
+  <h2 id="support">9. Contact and support</h2>
+  <p>
+    Hag.AI WhatsApp Agents is operated by Hag.AI. For questions about the platform, onboarding or this
+    documentation, use the contact options on the <a href="/whatsapp-bots/#join">product page</a>.
+  </p>
+</DocShell>
+
+<style>
+  .toc {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1rem 1.3rem;
+    margin: 1.6rem 0 0.5rem;
+  }
+  .toc-title { margin: 0 0 0.4rem; font-weight: 600; color: var(--text); }
+  .toc ol { margin: 0; columns: 2 220px; column-gap: 2rem; }
+  .toc li { line-height: 1.9; }
+</style>

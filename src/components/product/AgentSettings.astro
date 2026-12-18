@@ -1,0 +1,234 @@
+---
+/** Mock screen: agent instructions, knowledge base and tools for one business (sample data). */
+import AppFrame from './AppFrame.astro';
+import PIcon from './PIcon.astro';
+import type { PIconName } from './icons';
+
+interface Props {
+  id?: string;
+  instructions?: string;
+}
+const {
+  id,
+  instructions = "You are the WhatsApp assistant of Demo Bakery. Answer briefly and warmly, in the customer's language. Use only the knowledge below for hours, menu and delivery. For cake orders, collect flavor, size and pickup time, then hand off to the team to confirm.",
+} = Astro.props;
+
+const sources: { icon: PIconName; name: string; meta: string }[] = [
+  { icon: 'clock', name: 'Opening hours', meta: 'Text · updated today' },
+  { icon: 'file', name: 'Menu & prices (PDF)', meta: 'PDF · 3 pages' },
+  { icon: 'truck', name: 'Delivery policy', meta: 'Text · 1 section' },
+];
+const tools = [
+  { name: 'Hand off to a human', desc: 'Notify the team and pause the agent when a person is needed.', on: true },
+  { name: 'Collect order details', desc: 'Ask for flavor, size and pickup time; save them to the conversation.', on: true },
+  { name: 'Send media from the menu', desc: 'Share product photos from the knowledge base.', on: false },
+];
+---
+
+<AppFrame id={id} tenant="bakery" active="agent" title="Agent" subtitle="How the AI agent answers customers of Demo Bakery">
+  <span slot="actions" class="hx-chip ok">Live on WhatsApp</span>
+  <span slot="actions" class="hx-btn sm" data-demo="agent-save">Save changes</span>
+  <div class="hx-pad ag">
+    <div class="ag-col">
+      <section class="hx-card">
+        <h4><PIcon name="edit" size={15} /> Instructions</h4>
+        <p class="hx-sub">Written in plain language. Applies only to this business.</p>
+        <div class="hx-input ag-ta" data-demo="instr-box">
+          <span data-demo="instr-val">{instructions}</span><span class="hx-caret" data-demo="caret" />
+        </div>
+        <div class="ag-row2">
+          <div>
+            <label class="hx-label">Tone</label>
+            <div class="hx-input">Warm and concise <PIcon name="chevron" size={14} class="ag-dd" /></div>
+          </div>
+          <div>
+            <label class="hx-label">Languages</label>
+            <div class="hx-input"><span class="hx-chip nodot">Hebrew</span><span class="hx-chip nodot">English</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="hx-card">
+        <h4><PIcon name="settings" size={15} /> Tools</h4>
+        <ul class="ag-tools">
+          {
+            tools.map((tl, i) => (
+              <li>
+                <div>
+                  <b>{tl.name}</b>
+                  <small>{tl.desc}</small>
+                </div>
+                <span class={`hx-toggle ${tl.on ? 'on' : ''}`} data-demo={`tool-${i}`} />
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+
+    <div class="ag-col">
+      <section class="hx-card">
+        <div class="ag-kh">
+          <div>
+            <h4><PIcon name="book" size={15} /> Knowledge base</h4>
+            <p class="hx-sub">The agent answers from these sources only.</p>
+          </div>
+          <span class="hx-btn sm ghost" data-demo="add-source"><PIcon name="plus" size={13} /> Add source</span>
+        </div>
+        <ul class="ag-src">
+          {
+            sources.map((s, i) => (
+              <li data-demo={`src-${i}`}>
+                <span class="ag-ic"><PIcon name={s.icon} size={15} /></span>
+                <div>
+                  <b>{s.name}</b>
+                  <small>{s.meta}</small>
+                </div>
+                <span class="hx-chip ok">Indexed</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+      <section class="hx-card ag-test">
+        <h4><PIcon name="chat" size={15} /> Test the agent</h4>
+        <p class="hx-sub">Private test chat. Nothing is sent on WhatsApp.</p>
+        <div class="ag-chat">
+          <p class="q" data-demo="test-q">Do you deliver to Kfar Saba?</p>
+          <p class="a" data-demo="test-a"><span class="ag-badge"><PIcon name="bot" size={11} /> Agent</span>Yes! We deliver within 5 km of the bakery, Sunday–Friday. Delivery details are confirmed by the team.</p>
+        </div>
+        <div class="hx-input"><span class="ph">Ask a test question…</span></div>
+      </section>
+    </div>
+  </div>
+</AppFrame>
+
+<style>
+  .ag {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 16px;
+    height: 100%;
+  }
+  .ag-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .ag-ta {
+    margin-top: 10px;
+    min-height: 118px;
+    align-items: flex-start;
+    display: block;
+    line-height: 1.55;
+    font-size: 12.5px;
+  }
+  .ag-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .ag-dd {
+    margin-left: auto;
+    color: var(--muted);
+  }
+  .ag-tools,
+  .ag-src {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .ag-tools li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-top: 1px solid var(--border);
+  }
+  .ag-tools li:first-child {
+    border-top: 0;
+  }
+  .ag-tools b,
+  .ag-src b {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ag-tools small,
+  .ag-src small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .ag-kh {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .ag-src {
+    gap: 8px;
+  }
+  .ag-src li {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .ag-src li > div {
+    flex: 1;
+  }
+  .ag-ic {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: var(--surface-2);
+    color: var(--accent-ink);
+  }
+  .ag-test {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ag-chat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--bg);
+    font-size: 12.5px;
+  }
+  .ag-chat p {
+    max-width: 85%;
+    padding: 7px 10px;
+    border-radius: 10px;
+  }
+  .ag-chat .q {
+    align-self: flex-start;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .ag-chat .a {
+    align-self: flex-end;
+    background: var(--accent-soft);
+  }
+  .ag-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent-ink);
+  }
+</style>

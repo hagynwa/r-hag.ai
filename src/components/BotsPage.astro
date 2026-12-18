@@ -4,6 +4,7 @@ import Layout from '../layouts/Layout.astro';
 import Navbar from './Navbar.astro';
 import Footer from './Footer.astro';
 import Icon from './Icon.astro';
+import ProductScreens from './product/ProductScreens.astro';
 import { bots } from '../data/bots';
 import { contact } from '../data/experience';
 
@@ -15,6 +16,8 @@ const { lang } = Astro.props;
 const c = bots[lang];
 const waHref = `${contact.whatsapp.url}?text=${encodeURIComponent(c.whatsappText)}`;
 const mailHref = `mailto:${contact.email}?subject=${encodeURIComponent(c.emailSubject)}`;
+const ratesHref = `mailto:${contact.email}?subject=${encodeURIComponent(c.pricing.cta + ' · Hag.AI WhatsApp Agents')}`;
+const META_TERMS = 'https://www.whatsapp.com/legal/business-terms';
 ---
 
 <Layout
@@ -27,18 +30,76 @@ const mailHref = `mailto:${contact.email}?subject=${encodeURIComponent(c.emailSu
   <main id="main" class="bots">
     <section class="section intro">
       <div class="container">
-        <span class="pill pill-wip">{c.status}</span>
+        <span class="pill pill-live">{c.status}</span>
         <p class="eyebrow">{c.eyebrow}</p>
         <h1>{c.title}</h1>
         <p class="section-lead lead">{c.lead}</p>
         <div class="actions">
-          <a class="btn btn-primary" href={waHref} target="_blank" rel="noopener">
-            <Icon name="whatsapp" size={18} /> {c.ctaWhatsapp}
-          </a>
-          <a class="btn btn-ghost" href={mailHref}>
-            <Icon name="mail" size={17} /> {c.ctaEmail}
-          </a>
+          <a class="btn btn-primary" href="#demo">{c.ctaDemo}</a>
+          <a class="btn btn-ghost" href="/docs/">{c.ctaDocs}</a>
+          <a class="btn btn-ghost" href="#join">{c.ctaJoin}</a>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">{c.how.label}</p>
+          <h2 class="section-title">{c.how.title}</h2>
+        </header>
+        <ol class="steps">
+          {c.how.steps.map((step, i) => (
+            <li class="card step">
+              <span class="num" aria-hidden="true">{i + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p class="fine">{c.how.note}</p>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">{c.demo.label}</p>
+          <h2 class="section-title">{c.demo.title}</h2>
+          <p class="section-lead">{c.demo.text}</p>
+        </header>
+        <div class="video card">
+          <video
+            controls
+            preload="metadata"
+            playsinline
+            poster="/demo/hag-ai-demo-poster.jpg"
+            width="1280"
+            height="720"
+          >
+            <source src="/demo/hag-ai-demo.mp4" type="video/mp4" />
+            <track kind="captions" src="/demo/hag-ai-demo.en.vtt" srclang="en" label="English" />
+            <p>
+              {c.demo.fallback} <a href="/demo/hag-ai-demo.mp4" dir="ltr">hag-ai-demo.mp4</a>
+            </p>
+          </video>
+        </div>
+        <p class="fine">
+          <a href="/demo/hag-ai-demo.mp4" dir="ltr">MP4</a>
+          <span aria-hidden="true">·</span>
+          <a href="/demo/hag-ai-demo.en.vtt">{c.demo.transcript}</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="screens">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">{c.screens.label}</p>
+          <h2 class="section-title">{c.screens.title}</h2>
+          <p class="section-lead">{c.screens.text}</p>
+        </header>
+        <ProductScreens lang={lang} />
       </div>
     </section>
 
@@ -60,41 +121,71 @@ const mailHref = `mailto:${contact.email}?subject=${encodeURIComponent(c.emailSu
     </section>
 
     <section class="section">
+      <div class="container pair">
+        <div class="card block wide">
+          <p class="eyebrow">{c.connect.label}</p>
+          <h2>{c.connect.title}</h2>
+          <p>{c.connect.lead}</p>
+          <ul class="checks">
+            {c.connect.points.map((p) => <li>{p}</li>)}
+          </ul>
+        </div>
+        <div class="card block">
+          <p class="eyebrow">{c.customer.label}</p>
+          <h2>{c.customer.title}</h2>
+          <p>{c.customer.text}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
       <div class="container">
         <header class="section-head">
-          <p class="eyebrow">{c.connect.label}</p>
-          <h2 class="section-title">{c.connect.title}</h2>
-          <p class="section-lead">{c.connect.lead}</p>
+          <p class="eyebrow">{c.pricing.label}</p>
+          <h2 class="section-title">{c.pricing.title}</h2>
+          <p class="section-lead">{c.pricing.text}</p>
         </header>
-        <ol class="steps">
-          {c.connect.steps.map((step, i) => (
-            <li class="card step">
-              <span class="num" aria-hidden="true">{i + 1}</span>
-              <h3>{step.title}</h3>
-              <p>{step.text}</p>
+        <ol class="grid prices">
+          {c.pricing.lines.map((line) => (
+            <li class="card item">
+              <h3>{line.title}</h3>
+              <p>{line.text}</p>
             </li>
           ))}
         </ol>
+        <p class="fine">{c.pricing.caps}</p>
+        <p class="note">
+          {c.pricing.note}{' '}
+          <a class="btn btn-ghost btn-sm" href={ratesHref}>
+            <Icon name="mail" size={16} /> {c.pricing.cta}
+          </a>
+        </p>
       </div>
     </section>
 
     <section class="section">
       <div class="container pair">
         <div class="card block">
-          <p class="eyebrow">{c.customer.label}</p>
-          <h2>{c.customer.title}</h2>
-          <p>{c.customer.text}</p>
-        </div>
-        <div class="card block">
-          <p class="eyebrow">{c.pricing.label}</p>
-          <h2>{c.pricing.title}</h2>
-          <p>{c.pricing.text}</p>
-          <p class="note">{c.pricing.note}</p>
-        </div>
-        <div class="card block">
           <p class="eyebrow">{c.stage.label}</p>
           <h2>{c.stage.title}</h2>
           <p>{c.stage.text}</p>
+        </div>
+        <div class="card block" id="trust">
+          <p class="eyebrow">{c.trust.label}</p>
+          <h2>{c.trust.title}</h2>
+          <p>{c.trust.operator}</p>
+          <p>{c.trust.operatorText}</p>
+          <ul class="trust-links">
+            <li><a href="/docs/">{c.trust.links.docs}</a></li>
+            <li><a href="/security/">{c.trust.links.security}</a></li>
+            <li><a href="/privacy/">{c.trust.links.privacy}</a></li>
+            <li><a href="/terms/">{c.trust.links.terms}</a></li>
+            <li>
+              <a href={META_TERMS} target="_blank" rel="noopener">
+                {c.trust.links.meta} <Icon name="external" size={13} />
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -221,5 +312,70 @@ const mailHref = `mailto:${contact.email}?subject=${encodeURIComponent(c.emailSu
   }
   .direct a:hover {
     color: var(--accent-ink);
+  }
+  .fine {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .fine a {
+    color: var(--accent-ink);
+  }
+  .video {
+    padding: 0;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+  .video video {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .block.wide {
+    grid-column: span 2;
+  }
+  @media (max-width: 720px) {
+    .block.wide {
+      grid-column: auto;
+    }
+  }
+  .checks {
+    list-style: disc;
+    margin: 1rem 0 0;
+    padding-inline-start: 1.2rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .checks li {
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+  .prices {
+    counter-reset: none;
+  }
+  .trust-links {
+    list-style: none;
+    padding: 0;
+    margin: 0.6rem 0 0;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .trust-links a {
+    color: var(--accent-ink);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .btn-sm {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.92rem;
   }
 </style>

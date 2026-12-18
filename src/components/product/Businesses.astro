@@ -1,0 +1,186 @@
+---
+/** Mock screen: multi-tenant "Your businesses" list (sample data). */
+import AppFrame from './AppFrame.astro';
+import PIcon from './PIcon.astro';
+import { TENANTS } from './data';
+
+interface Props {
+  id?: string;
+}
+const { id } = Astro.props;
+const wsIds: Record<string, string> = { bakery: 'ws_7f3a…e21', dental: 'ws_c90b…4d8', hair: 'ws_1e6d…a07' };
+---
+
+<AppFrame
+  id={id}
+  tenant="bakery"
+  active="businesses"
+  title="Your businesses"
+  subtitle="Each business is a separate, isolated workspace with its own WhatsApp number."
+>
+  <span slot="actions" class="hx-btn" data-demo="add-business"><PIcon name="plus" size={14} /> Add business</span>
+  <div class="hx-pad bz">
+    <div class="bz-grid">
+      {
+        Object.values(TENANTS).map((b) => (
+          <article class="hx-card bz-card" data-demo={`biz-card-${b.id}`}>
+            <div class="bz-head">
+              <span class="hx-av" style={`background:${b.color}`}>{b.initials}</span>
+              <div>
+                <h4>{b.name}</h4>
+                <p class="hx-sub">{b.category}</p>
+              </div>
+              <PIcon name="dots" size={16} class="bz-more" />
+            </div>
+            <dl class="bz-dl">
+              <div>
+                <dt>WhatsApp number</dt>
+                <dd>{b.connected ? b.phone : '—'}</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  {b.connected ? (
+                    <span class="hx-chip ok">Connected</span>
+                  ) : (
+                    <span class="hx-chip warn">Setup: connect WhatsApp</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>AI agent</dt>
+                <dd>{b.connected ? 'Active' : 'Draft'}</dd>
+              </div>
+              <div>
+                <dt>Workspace</dt>
+                <dd class="hx-mono">{wsIds[b.id]}</dd>
+              </div>
+            </dl>
+            <span class={`hx-btn sm ${b.connected ? 'ghost' : 'wa'}`}>
+              {b.connected ? 'Open workspace' : 'Connect WhatsApp'}
+            </span>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="bz-iso">
+      <PIcon name="shield" size={20} />
+      <div>
+        <b>Isolated per business</b>
+        <p>
+          Conversations, customers, agent instructions, knowledge, the WhatsApp Business Account and billing belong to
+          one business. Team members only see the businesses they are invited to.
+        </p>
+      </div>
+    </div>
+
+    <div class="hx-card bz-team">
+      <h4><PIcon name="user" size={15} /> Team access · Demo Bakery</h4>
+      <table>
+        <thead><tr><th>Member</th><th>Role</th><th>Access</th></tr></thead>
+        <tbody>
+          <tr><td>owner@example.com</td><td>Owner</td><td>All settings, billing</td></tr>
+          <tr><td>staff@example.com</td><td>Agent</td><td>Conversations only</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</AppFrame>
+
+<style>
+  .bz {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .bz-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .bz-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .bz-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .bz-head .hx-av {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+    border-radius: 11px;
+  }
+  .bz-head > div {
+    flex: 1;
+  }
+  .bz-more {
+    color: var(--muted);
+  }
+  .bz-dl {
+    margin: 0;
+    display: grid;
+    gap: 9px;
+  }
+  .bz-dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .bz-dl dt {
+    color: var(--muted);
+  }
+  .bz-dl dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .bz-card .hx-btn {
+    align-self: flex-start;
+  }
+  .bz-iso {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .bz-iso b {
+    font-size: 13.5px;
+  }
+  .bz-iso p {
+    color: var(--text-2);
+    font-size: 12.5px;
+    margin-top: 2px;
+  }
+  .bz-team table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 12.5px;
+  }
+  .bz-team th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .bz-team td {
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .bz-team tr:last-child td {
+    border-bottom: 0;
+  }
+</style>

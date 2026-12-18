@@ -5,16 +5,18 @@ import Icon from './Icon.astro';
 
 interface Props {
   lang: Lang;
+  /** Rendered first on the home page, directly under the fixed navbar. */
+  top?: boolean;
 }
 
-const { lang } = Astro.props;
+const { lang, top = false } = Astro.props;
 const c = bots[lang].teaser;
 ---
 
-<section class="teaser" aria-label={c.title}>
+<section class:list={['teaser', { top }]} aria-label={c.title}>
   <div class="container">
-    <a class="card box reveal" href={botsPathOf(lang)}>
-      <span class="pill pill-wip">{c.badge}</span>
+    <a class:list={['card box', { reveal: !top }]} href={botsPathOf(lang)}>
+      <span class="pill pill-live">{c.badge}</span>
       <span class="text">
         <strong>{c.title}</strong>
         <span>{c.text}</span>
@@ -29,6 +31,13 @@ const c = bots[lang].teaser;
 <style>
   .teaser {
     padding-block: 0 clamp(1.5rem, 4vw, 2.5rem);
+  }
+  .teaser.top {
+    padding-block: calc(var(--nav-h) + 1.2rem) 0;
+  }
+  .teaser.top .box {
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
   .box {
     display: flex;

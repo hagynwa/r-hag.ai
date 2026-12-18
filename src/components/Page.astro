@@ -20,9 +20,9 @@ const { lang } = Astro.props;
 
 <Layout lang={lang}>
   <Navbar lang={lang} />
-  <main id="main">
+  <main id="main" class="has-banner">
+    <BotsTeaser lang={lang} top />
     <Hero lang={lang} />
-    <BotsTeaser lang={lang} />
     <Facts lang={lang} />
     <Work lang={lang} />
     <Principles lang={lang} />

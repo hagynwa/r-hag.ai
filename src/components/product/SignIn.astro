@@ -1,0 +1,230 @@
+---
+/** Mock screen: sign in / create a business account (sample data). */
+import AppFrame from './AppFrame.astro';
+import PIcon from './PIcon.astro';
+
+interface Props {
+  step?: 'email' | 'details';
+  email?: string;
+  businessName?: string;
+  id?: string;
+}
+const { step = 'email', email = 'owner@example.com', businessName = 'Demo Bakery', id } = Astro.props;
+---
+
+<AppFrame id={id} windowTitle={step === 'email' ? 'Hag.AI · Sign in' : 'Hag.AI · New business'}>
+  <div class="si">
+    <section class="si-hero">
+      <div class="si-brand">
+        <span class="hx-logo">H</span>
+        <span>Hag.AI <small>WhatsApp Agents</small></span>
+      </div>
+      <h3>An AI agent that answers your customers on WhatsApp.</h3>
+      <p>One platform for every business. Each business gets its own isolated workspace and connects its own WhatsApp number.</p>
+      <ol class="si-steps">
+        <li class={step === 'email' ? 'is-on' : 'is-done'}><span>{step === 'email' ? '1' : <PIcon name="check" size={13} />}</span>Create your account</li>
+        <li class={step === 'details' ? 'is-on' : ''}><span>2</span>Business details</li>
+        <li><span>3</span>Connect WhatsApp via YCloud Embedded Signup</li>
+        <li><span>4</span>Set up your agent</li>
+      </ol>
+    </section>
+
+    <section class="si-form">
+      {
+        step === 'email' ? (
+          <div class="si-card">
+            <h3>Sign in or create a business account</h3>
+            <p class="hx-muted">Use your work email. We send a one-time sign-in link.</p>
+            <label class="hx-label">Work email</label>
+            <div class="hx-input focus" data-demo="email-input">
+              <PIcon name="user" size={14} class="hx-muted" />
+              <span data-demo="email-val">{email}</span>
+              <span class="hx-caret" data-demo="caret" />
+            </div>
+            <span class="hx-btn si-cta" data-demo="email-continue">Continue</span>
+            <p class="si-note">
+              <PIcon name="bubble" size={14} /> New businesses connect WhatsApp in the next step.
+            </p>
+            <p class="si-legal">By continuing you agree to the Terms of Service and Privacy Policy.</p>
+          </div>
+        ) : (
+          <div class="si-card">
+            <span class="hx-chip acc nodot">Step 2 of 4</span>
+            <h3>Tell us about your business</h3>
+            <p class="hx-muted">This creates a new, separate workspace for this business.</p>
+            <div class="si-grid">
+              <div class="span2">
+                <label class="hx-label">Business name</label>
+                <div class="hx-input focus" data-demo="biz-input">
+                  <PIcon name="building" size={14} class="hx-muted" />
+                  <span data-demo="biz-val">{businessName}</span>
+                  <span class="hx-caret" data-demo="caret" />
+                </div>
+              </div>
+              <div>
+                <label class="hx-label">Category</label>
+                <div class="hx-input">Bakery &amp; café <PIcon name="chevron" size={14} class="si-dd" /></div>
+              </div>
+              <div>
+                <label class="hx-label">Country</label>
+                <div class="hx-input">Israel <PIcon name="chevron" size={14} class="si-dd" /></div>
+              </div>
+              <div class="span2">
+                <label class="hx-label">Languages your customers write in</label>
+                <div class="hx-input">
+                  <span class="hx-chip nodot">Hebrew</span>
+                  <span class="hx-chip nodot">English</span>
+                </div>
+              </div>
+            </div>
+            <span class="hx-btn si-cta" data-demo="biz-create">Create workspace</span>
+          </div>
+        )
+      }
+    </section>
+  </div>
+</AppFrame>
+
+<style>
+  .si {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .si-hero {
+    background: var(--grad);
+    color: #fff;
+    padding: 56px 52px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .si-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .si-brand small {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    opacity: 0.8;
+    font-family: var(--font-latin);
+  }
+  .si-brand .hx-logo {
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .si-hero h3 {
+    color: #fff;
+    font-size: 30px;
+    font-weight: 700;
+    margin-top: 28px;
+  }
+  .si-hero p {
+    font-size: 15px;
+    opacity: 0.88;
+    max-width: 420px;
+  }
+  .si-steps {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 14px;
+  }
+  .si-steps li {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    opacity: 0.75;
+  }
+  .si-steps li span {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .si-steps li.is-on {
+    opacity: 1;
+    font-weight: 600;
+  }
+  .si-steps li.is-on span {
+    background: #fff;
+    color: var(--navy);
+    border-color: #fff;
+  }
+  .si-steps li.is-done {
+    opacity: 0.95;
+  }
+  .si-steps li.is-done span {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: transparent;
+  }
+  .si-form {
+    display: grid;
+    place-items: center;
+    padding: 40px;
+    background: var(--surface);
+  }
+  .si-card {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .si-card h3 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .si-card > .hx-muted {
+    margin-bottom: 12px;
+  }
+  .si-card .hx-chip {
+    align-self: flex-start;
+  }
+  .si-cta {
+    height: 42px;
+    justify-content: center;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .si-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .si-legal {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .si-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .si-grid .span2 {
+    grid-column: span 2;
+  }
+  .si-dd {
+    margin-left: auto;
+    color: var(--muted);
+  }
+</style>

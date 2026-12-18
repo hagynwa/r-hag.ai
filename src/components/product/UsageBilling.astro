@@ -1,0 +1,243 @@
+---
+/** Mock screen: usage counters, spending caps and billing structure for one business (sample data, no amounts). */
+import AppFrame from './AppFrame.astro';
+import PIcon from './PIcon.astro';
+
+interface Props {
+  id?: string;
+  conversations?: number;
+  received?: number;
+  sent?: number;
+  ai?: number;
+  freeUsed?: number;
+}
+const { id, conversations = 42, received = 186, sent = 201, ai = 214, freeUsed = 195 } = Astro.props;
+const fmt = (n: number) => n.toLocaleString('en-US');
+const stats: { key: string; label: string; v: number; note: string; of?: string }[] = [
+  { key: 'conv', label: 'Conversations', v: conversations, note: 'Unique customers this period' },
+  { key: 'recv', label: 'Messages received', v: received, note: 'From customers on WhatsApp' },
+  { key: 'sent', label: 'Messages sent', v: sent, note: 'Agent and team replies' },
+  { key: 'ai', label: 'AI requests', v: ai, note: 'Agent replies and tool calls' },
+  { key: 'free', label: 'Free service messages', v: freeUsed, of: 'of 1,000 used', note: 'Meta allowance per number' },
+];
+---
+
+<AppFrame id={id} tenant="bakery" active="usage" title="Usage & billing" subtitle="Demo Bakery · current period: December 1 – 31">
+  <span slot="actions" class="hx-chip nodot">Billed monthly</span>
+  <div class="hx-pad ub">
+    <div class="ub-stats">
+      {
+        stats.map((s) => (
+          <div class="hx-card ub-stat">
+            <span class="ub-k">{s.label}</span>
+            <b><span data-demo={`stat-${s.key}`}>{fmt(s.v)}</span>{s.of && <em>{s.of}</em>}</b>
+            <small>{s.note}</small>
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="ub-grid">
+      <section class="hx-card">
+        <h4><PIcon name="file" size={15} /> This month’s invoice (preview)</h4>
+        <p class="hx-sub">Charged at the start of next month to the saved card.</p>
+        <table class="ub-inv">
+          <tbody>
+            <tr><td><b>Base fee</b><small>Monthly platform fee for this business</small></td><td>—</td></tr>
+            <tr><td><b>WhatsApp messages</b><small>Based on Meta’s per-message rates (via YCloud)</small></td><td>—</td></tr>
+            <tr><td><b>AI usage</b><small>Per AI request, by volume</small></td><td>—</td></tr>
+          </tbody>
+          <tfoot><tr><td>Total</td><td>Calculated at period end</td></tr></tfoot>
+        </table>
+        <p class="ub-free"><PIcon name="bubble" size={13} /> Meta includes 1,000 free service messages per number per month.</p>
+      </section>
+
+      <div class="ub-col">
+        <section class="hx-card">
+          <div class="ub-h">
+            <h4><PIcon name="shield" size={15} /> Spending caps</h4>
+            <span class="hx-btn sm ghost" data-demo="edit-caps"><PIcon name="edit" size={12} /> Edit</span>
+          </div>
+          <div class="ub-cap">
+            <div class="ub-cap-r"><span>Monthly cap</span><span data-demo="cap-m-txt">18% used</span></div>
+            <div class="ub-bar"><i style="width:18%" data-demo="cap-m" /></div>
+          </div>
+          <div class="ub-cap">
+            <div class="ub-cap-r"><span>Daily cap</span><span data-demo="cap-d-txt">6% used today</span></div>
+            <div class="ub-bar"><i style="width:6%" data-demo="cap-d" /></div>
+          </div>
+          <p class="hx-sub">When a cap is reached the agent pauses and the team is notified.</p>
+        </section>
+        <section class="hx-card">
+          <h4><PIcon name="card" size={15} /> Payment method</h4>
+          <div class="ub-card">
+            <span class="ub-visa"><PIcon name="card" size={16} /></span>
+            <div>
+              <b>•••• 4242</b>
+              <small>Expires 12/29 · saved once, charged monthly</small>
+            </div>
+            <span class="hx-btn sm ghost">Update</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</AppFrame>
+
+<style>
+  .ub {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .ub-stats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px !important;
+    gap: 14px;
+  }
+  .ub-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ub-k {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .ub-stat b {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    transition: color 0.3s;
+  }
+  .ub-stat b em {
+    font-style: normal;
+    font-family: var(--font-latin);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-left: 5px;
+  }
+  .ub-stat b.bump {
+    color: var(--accent);
+  }
+  .ub-stat small {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .ub-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+  }
+  .ub-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .ub-inv {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 13px;
+  }
+  .ub-inv td {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .ub-inv td:last-child {
+    text-align: right;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .ub-inv b {
+    display: block;
+    font-weight: 600;
+  }
+  .ub-inv small {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .ub-inv tfoot td {
+    border-bottom: 0;
+    font-weight: 700;
+  }
+  .ub-inv tfoot td:last-child {
+    font-weight: 500;
+    font-size: 12px;
+  }
+  .ub-free {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--text-2);
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-top: 4px;
+  }
+  .ub-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ub-cap {
+    margin-top: 12px;
+  }
+  .ub-cap-r {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 5px;
+  }
+  .ub-cap-r span:last-child {
+    color: var(--muted);
+  }
+  .ub-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .ub-bar i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+    transition: width 0.6s;
+  }
+  .ub-cap + .hx-sub {
+    margin-top: 12px;
+  }
+  .ub-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .ub-card > div {
+    flex: 1;
+  }
+  .ub-card b {
+    display: block;
+    font-family: var(--font-mono);
+  }
+  .ub-card small {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .ub-visa {
+    width: 46px;
+    height: 30px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    background: var(--navy);
+    color: #fff;
+  }
+</style>

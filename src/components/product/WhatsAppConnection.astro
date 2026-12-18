@@ -1,0 +1,265 @@
+---
+/** Mock screen: this business's WhatsApp Business Account connection via YCloud Embedded Signup (sample data). */
+import AppFrame from './AppFrame.astro';
+import PIcon from './PIcon.astro';
+import { TENANTS } from './data';
+
+interface Props {
+  state?: 'connected' | 'disconnected';
+  tenant?: 'bakery' | 'dental';
+  id?: string;
+}
+const { state = 'connected', tenant = 'bakery', id } = Astro.props;
+const t = TENANTS[tenant];
+const fields: { k: string; v: string; chip?: 'ok' | 'warn' | 'acc'; mono?: boolean }[] = [
+  { k: 'Connection', v: 'Connected', chip: 'ok' },
+  { k: 'Connected via', v: 'YCloud Embedded Signup' },
+  { k: 'WhatsApp Business Account ID', v: tenant === 'bakery' ? '1•••••••••••4821' : '1•••••••••••7730', mono: true },
+  { k: 'Phone number', v: t.phone },
+  { k: 'Display name', v: t.name },
+  { k: 'Business verification', v: 'Pending review', chip: 'warn' },
+  { k: 'Quality rating', v: 'High', chip: 'ok' },
+  { k: 'Messaging limit', v: '250 customers / 24h (business-initiated)' },
+  { k: 'Webhook', v: 'Receiving', chip: 'ok' },
+];
+---
+
+<AppFrame
+  id={id}
+  tenant={tenant}
+  active="whatsapp"
+  title="WhatsApp"
+  subtitle={state === 'connected' ? `${t.name}'s own WhatsApp Business Account` : 'Connect this business’s own WhatsApp number'}
+>
+  {state === 'connected' && <span slot="actions" class="hx-btn sm ghost" data-demo="reconnect"><PIcon name="refresh" size={13} /> Reconnect</span>}
+  {
+    state === 'disconnected' ? (
+      <div class="hx-pad wa-empty">
+        <div class="wa-hero hx-card">
+          <span class="wa-glyph" aria-hidden="true"><PIcon name="bubble" size={30} /></span>
+          <h3>Connect WhatsApp for {t.name}</h3>
+          <p>
+            Connect the business’s own number in a few minutes with Meta’s guided signup, provided through YCloud. The
+            WhatsApp Business Account stays in the business’s own Meta Business portfolio.
+          </p>
+          <ol class="wa-steps">
+            <li><span>1</span>Log in with Facebook</li>
+            <li><span>2</span>Choose or create a business portfolio</li>
+            <li><span>3</span>Create the WhatsApp Business Account</li>
+            <li><span>4</span>Add the phone number</li>
+            <li><span>5</span>Verify with a code</li>
+          </ol>
+          <span class="hx-btn wa wa-cta" data-demo="connect-wa"><PIcon name="bubble" size={15} /> Connect WhatsApp</span>
+          <p class="wa-fine">You need a phone number that is not already registered to the WhatsApp app, or move it first.</p>
+        </div>
+      </div>
+    ) : (
+      <div class="hx-pad wa-on">
+        <section class="hx-card wa-status">
+          <div class="wa-status-h">
+            <span class="wa-glyph sm" aria-hidden="true"><PIcon name="bubble" size={20} /></span>
+            <div>
+              <h4>{t.phone}</h4>
+              <p class="hx-sub">{t.name} · WhatsApp Business Platform (Cloud API)</p>
+            </div>
+            <span class="hx-chip ok">Connected</span>
+          </div>
+          <dl class="wa-dl">
+            {fields.map((f) => (
+              <div data-demo={`wa-f-${f.k.split(' ')[0].toLowerCase()}`}>
+                <dt>{f.k}</dt>
+                <dd class={f.mono ? 'hx-mono' : ''}>{f.chip ? <span class={`hx-chip ${f.chip}`}>{f.v}</span> : f.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <div class="wa-side">
+          <section class="wa-note">
+            <PIcon name="shield" size={18} />
+            <p>
+              <b>This business’s own WhatsApp Business Account.</b> Limits and quality rating are not shared with other
+              businesses on the platform.
+            </p>
+          </section>
+          <section class="hx-card">
+            <h4><PIcon name="file" size={15} /> Message templates</h4>
+            <p class="hx-sub">Needed only to message customers outside the 24h service window.</p>
+            <ul class="wa-tpl">
+              <li><span class="hx-mono">order_ready</span><span class="hx-chip nodot">Utility</span><span class="hx-chip ok">Approved</span></li>
+              <li><span class="hx-mono">pickup_reminder</span><span class="hx-chip nodot">Utility</span><span class="hx-chip warn">In review</span></li>
+            </ul>
+          </section>
+          <section class="hx-card">
+            <h4><PIcon name="refresh" size={15} /> Recent webhook events</h4>
+            <ul class="wa-ev hx-mono">
+              <li><span>messages · inbound</span><span class="hx-muted">just now</span></li>
+              <li><span>statuses · delivered</span><span class="hx-muted">1 min</span></li>
+              <li><span>statuses · read</span><span class="hx-muted">1 min</span></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    )
+  }
+</AppFrame>
+
+<style>
+  .wa-empty {
+    height: 100%;
+    display: grid;
+    place-items: center;
+  }
+  .wa-hero {
+    max-width: 560px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 30px 34px;
+  }
+  .wa-hero h3 {
+    font-size: 21px;
+    font-weight: 700;
+  }
+  .wa-hero > p {
+    color: var(--text-2);
+    font-size: 13.5px;
+  }
+  .wa-glyph {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    background: var(--hx-wa-soft);
+    color: var(--hx-wa);
+  }
+  .wa-glyph.sm {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+  .wa-steps {
+    list-style: none;
+    margin: 6px 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+  .wa-steps li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .wa-steps span {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface-2);
+    font-weight: 700;
+    color: var(--text);
+  }
+  .wa-cta {
+    height: 42px;
+    padding: 0 22px;
+    font-size: 14px;
+  }
+  .wa-fine {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .wa-on {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .wa-status-h {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .wa-status-h > div {
+    flex: 1;
+  }
+  .wa-status-h h4 {
+    font-size: 16px;
+  }
+  .wa-dl {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .wa-dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9.5px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .wa-dl > div:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .wa-dl dt {
+    color: var(--muted);
+  }
+  .wa-dl dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+  }
+  .wa-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .wa-note {
+    display: flex;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 12.5px;
+  }
+  .wa-note p {
+    color: var(--text-2);
+  }
+  .wa-note b {
+    color: var(--text);
+  }
+  .wa-tpl,
+  .wa-ev {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .wa-tpl li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .wa-tpl li .hx-mono {
+    flex: 1;
+  }
+  .wa-ev li {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+</style>

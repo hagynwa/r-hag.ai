@@ -1,0 +1,101 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:08.000
+Hag.AI WhatsApp Agents — product walkthrough (demo environment, sample data)
+
+2
+00:00:08.000 --> 00:00:18.000
+Step 1 · Sign up: A business owner creates an account with a work email
+
+3
+00:00:18.000 --> 00:00:29.000
+Step 1 · Sign up: Business details create a new, separate workspace for this business
+
+4
+00:00:29.000 --> 00:00:37.000
+Step 2 · Connect WhatsApp: The business connects its own WhatsApp number via YCloud Embedded Signup
+
+5
+00:00:37.000 --> 00:00:43.500
+Step 2 · Connect WhatsApp: Meta’s guided signup (simulated in this demo): log in with Facebook
+
+6
+00:00:43.500 --> 00:00:50.000
+Step 2 · Connect WhatsApp: Choose the business portfolio that will own the WhatsApp account
+
+7
+00:00:50.000 --> 00:00:56.500
+Step 2 · Connect WhatsApp: Create the business’s own WhatsApp Business Account (WABA)
+
+8
+00:00:56.500 --> 00:01:03.000
+Step 2 · Connect WhatsApp: Add the business phone number
+
+9
+00:01:03.000 --> 00:01:09.000
+Step 2 · Connect WhatsApp: Verify the number with the code sent by SMS
+
+10
+00:01:09.000 --> 00:01:14.000
+Step 2 · Connected: Connected: the business’s own WABA, number, quality rating and messaging limit
+
+11
+00:01:14.000 --> 00:01:19.000
+Step 2 · Connected: Webhook “Receiving”: messages to this number now reach this business’s agent
+
+12
+00:01:19.000 --> 00:01:26.500
+Step 3 · Agent: The business writes plain-language instructions for its own agent
+
+13
+00:01:26.500 --> 00:01:31.000
+Step 3 · Agent: It adds the knowledge the agent answers from: hours, menu, delivery policy
+
+14
+00:01:31.000 --> 00:01:36.000
+Step 3 · Agent: A private test chat checks the answers; then Save puts the agent live
+
+15
+00:01:36.000 --> 00:01:41.300
+Step 4 · Customer: A customer writes to Demo Bakery on WhatsApp
+
+16
+00:01:41.300 --> 00:01:46.000
+Step 4 · Customer: YCloud delivers the message to the platform; the business’s agent prepares a reply
+
+17
+00:01:46.000 --> 00:01:56.000
+Step 4 · Customer: The agent answers in seconds, from this business’s own hours and menu
+
+18
+00:01:56.000 --> 00:02:03.000
+Step 4 · Inbox: The same conversation appears in the business’s inbox, answered by the agent
+
+19
+00:02:03.000 --> 00:02:09.000
+Step 4 · Inbox: A team member can take over at any time (human hand-off)
+
+20
+00:02:09.000 --> 00:02:16.000
+Step 5 · Usage & billing: Usage is metered per business: messages, AI requests and Meta’s free service-message allowance
+
+21
+00:02:16.000 --> 00:02:23.000
+Step 5 · Usage & billing: Billing: monthly base fee + usage, charged monthly to a saved card, with spending caps
+
+22
+00:02:23.000 --> 00:02:28.000
+Step 6 · Multiple businesses: One account can manage several businesses
+
+23
+00:02:28.000 --> 00:02:36.000
+Step 6 · Multiple businesses: Each business is an isolated workspace with its own WhatsApp Business Account
+
+24
+00:02:36.000 --> 00:02:45.000
+Step 6 · Multiple businesses: Any business can sign up and connect its own number: one standard product for every business
+
+25
+00:02:45.000 --> 00:02:55.000
+r-hag.ai/whatsapp-bots · docs: r-hag.ai/docs
