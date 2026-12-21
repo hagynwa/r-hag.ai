@@ -110,7 +110,6 @@ const en = {
   },
   footer: {
     tagline: 'Built with signal, not noise.',
-    built: 'Built with Astro.',
     source: 'Source',
   },
 };
@@ -218,7 +217,6 @@ const he: UiStrings = {
   },
   footer: {
     tagline: 'סיגנל, לא רעש.',
-    built: 'נבנה עם Astro.',
     source: 'קוד המקור',
   },
 };
