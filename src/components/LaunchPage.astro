@@ -1,0 +1,509 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from './Navbar.astro';
+import Footer from './Footer.astro';
+import Icon from './Icon.astro';
+import { contact } from '../data/experience';
+
+/** Where the sign-up form posts: the production app (decision D-041 in wa-bots). */
+// TODO: switch to https://wapp.r-hag.ai/api/leads once that domain resolves
+  const LEADS_API = 'https://web-production-5e468a2a.up.railway.app/api/leads';
+const PATH = '/he/launch/';
+
+const VIDEO = {
+  wide: '/launch/hag-ai-features-16x9.mp4',
+  tall: '/launch/hag-ai-features-9x16.mp4',
+  widePoster: '/launch/hag-ai-features-16x9.jpg',
+  tallPoster: '/launch/hag-ai-features-9x16.jpg',
+};
+
+const features = [
+  { icon: 'whatsapp', title: 'עונה תוך שניות, 24/7', text: 'בעברית טבעית, בוואטסאפ של העסק שלך. גם בלילה, גם כשאת באמצע לקוחה.' },
+  { icon: 'mic', title: 'מבין הקלטות ותמונות', text: 'לקוחה שלחה הודעה קולית או צילום? הבוט מבין ועונה.' },
+  { icon: 'book', title: 'לומד את העסק שלך', text: 'מעלים מחירון, קובץ PDF או קישור לאתר, והבוט עונה לפיהם.' },
+  { icon: 'file', title: 'שולח קבצים ותמונות', text: 'מחירון, מפת הגעה או קטלוג, בדיוק כשהלקוחה צריכה אותם.' },
+  { icon: 'bell', title: 'מעביר אלייך כשצריך', text: 'את מגדירה מתי (תלונה, בקשה לדבר עם בן אדם), ומקבלת התראה במייל ובוואטסאפ.' },
+  { icon: 'megaphone', title: 'קמפיינים בוואטסאפ', text: 'תבניות מאושרות, רשימת נמענים, הערכת עלות לפני שליחה והסרה אוטומטית.' },
+];
+---
+
+<Layout
+  lang="he"
+  title="מחיר השקה · בוט וואטסאפ חכם לעסק שלך · Hag.AI"
+  description="בוט וואטסאפ חכם שעונה ללקוחות שלך תוך שניות, בעברית, 24/7. מחיר השקה למצטרפים ראשונים: ₪29 לחודש בשלושת החודשים הראשונים."
+  paths={{ en: PATH, he: PATH }}
+>
+  <Navbar lang="he" home="/he/" altHref="/whatsapp-bots/" />
+  <main id="main" class="launch">
+    <section class="section hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="pill pill-live">מחיר השקה למצטרפים ראשונים</span>
+          <h1>לא מפספסים אף פנייה.</h1>
+          <p class="section-lead lead">
+            בוט חכם שעונה ללקוחות שלך בוואטסאפ של העסק, תוך שניות, בעברית, מסביב לשעון. וכשצריך אותך,
+            הוא מעביר אלייך.
+          </p>
+          <div class="offer card">
+            <div class="price">
+              <span class="now"><span class="cur">₪</span>29</span>
+              <span class="per">לחודש<br />ב-3 החודשים הראשונים</span>
+            </div>
+            <p class="was">אחר כך ₪49 לחודש + שימוש בפועל. בלי התחייבות, ואת קובעת תקרת תקציב.</p>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="#signup">אני רוצה להצטרף</a>
+            <a class="btn btn-ghost" href="#video">לצפייה בסרטון</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="video">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">ככה זה עובד</p>
+          <h2 class="section-title">דקה אחת, וכל מה שהבוט יודע לעשות</h2>
+        </header>
+        <div class="video-wrap card">
+          <video
+            id="launch-video"
+            controls
+            playsinline
+            preload="metadata"
+            poster={VIDEO.widePoster}
+            data-wide={VIDEO.wide}
+            data-tall={VIDEO.tall}
+            data-wide-poster={VIDEO.widePoster}
+            data-tall-poster={VIDEO.tallPoster}
+          >
+            <source src={VIDEO.wide} type="video/mp4" />
+            <p>הדפדפן לא מציג וידאו. <a href={VIDEO.wide}>להורדת הסרטון</a></p>
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">מה מקבלים</p>
+          <h2 class="section-title">עובד בשבילך גם כשאת עסוקה</h2>
+        </header>
+        <ul class="grid">
+          {features.map((f) => (
+            <li class="card item">
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="section band" id="signup">
+      <div class="container narrow">
+        <h2 class="section-title">משאירים פרטים, ואנחנו חוזרים אלייך</h2>
+        <p class="section-lead">
+          נחזור אלייך תוך יום עסקים, נעבור יחד על ההתאמה לעסק שלך ונחבר את המספר. מחיר ההשקה שמור למי
+          שנרשם עכשיו.
+        </p>
+
+        <form id="lead-form" class="card form" novalidate>
+          <div class="row">
+            <label class="field">
+              <span>שם מלא *</span>
+              <input name="name" type="text" autocomplete="name" required minlength="2" maxlength="80" />
+              <small class="err" data-for="name"></small>
+            </label>
+            <label class="field">
+              <span>טלפון (וואטסאפ) *</span>
+              <input name="phone" type="tel" dir="ltr" autocomplete="tel" inputmode="tel" required maxlength="20" placeholder="050-0000000" />
+              <small class="err" data-for="phone"></small>
+            </label>
+          </div>
+          <div class="row">
+            <label class="field">
+              <span>שם העסק</span>
+              <input name="businessName" type="text" autocomplete="organization" maxlength="80" />
+              <small class="err" data-for="businessName"></small>
+            </label>
+            <label class="field">
+              <span>תחום העסק</span>
+              <select name="businessType">
+                <option value="">בחרי…</option>
+                <option>יופי וטיפוח</option>
+                <option>קליניקה / טיפולים</option>
+                <option>סטודיו / כושר</option>
+                <option>מסעדה / אוכל</option>
+                <option>נותן שירות / בעל מקצוע</option>
+                <option>חנות / מסחר</option>
+                <option>אחר</option>
+              </select>
+              <small class="err" data-for="businessType"></small>
+            </label>
+          </div>
+          <label class="field">
+            <span>מייל</span>
+            <input name="email" type="email" dir="ltr" autocomplete="email" maxlength="120" />
+            <small class="err" data-for="email"></small>
+          </label>
+          <label class="field">
+            <span>משהו שחשוב שנדע? (לא חובה)</span>
+            <textarea name="message" rows="3" maxlength="500"></textarea>
+            <small class="err" data-for="message"></small>
+          </label>
+          <label class="hp" aria-hidden="true">
+            <span>Website</span>
+            <input name="website" type="text" tabindex="-1" autocomplete="off" />
+          </label>
+          <label class="consent">
+            <input name="consent" type="checkbox" required />
+            <span>
+              אני מאשרת שתחזרו אליי בטלפון, בוואטסאפ או במייל בנוגע להצטרפות. הפרטים נשמרים לפי
+              <a href="/privacy/">מדיניות הפרטיות</a>.
+            </span>
+          </label>
+          <small class="err" data-for="consent"></small>
+
+          <button class="btn btn-primary submit" type="submit">שליחה ושמירת מחיר ההשקה</button>
+          <p class="status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div id="lead-done" class="card done" hidden>
+          <h3>תודה! קיבלנו את הפרטים 🙌</h3>
+          <p>נחזור אלייך תוך יום עסקים. מחיר ההשקה שמור לך.</p>
+        </div>
+
+        <p class="direct">
+          מעדיפה לדבר עכשיו?
+          <a href={contact.whatsapp.url} target="_blank" rel="noopener"><Icon name="whatsapp" size={16} /> וואטסאפ</a>
+        </p>
+      </div>
+    </section>
+  </main>
+  <Footer lang="he" />
+</Layout>
+
+<script define:vars={{ LEADS_API }}>
+  // Video: the 16:9 cut on wide screens, the 9:16 cut on phones; switches on rotate/resize.
+  (() => {
+    const v = document.getElementById('launch-video');
+    if (!v) return;
+    const mq = window.matchMedia('(max-width: 720px) and (orientation: portrait)');
+    const apply = () => {
+      const tall = mq.matches;
+      const src = tall ? v.dataset.tall : v.dataset.wide;
+      if (v.currentSrc && v.currentSrc.endsWith(src)) return;
+      const playing = !v.paused;
+      v.poster = tall ? v.dataset.tallPoster : v.dataset.widePoster;
+      v.classList.toggle('tall', tall);
+      v.src = src;
+      v.load();
+      if (playing) v.play().catch(() => {});
+    };
+    apply();
+    mq.addEventListener('change', apply);
+  })();
+
+  // Sign-up form → the app's public leads endpoint.
+  (() => {
+    const form = document.getElementById('lead-form');
+    const done = document.getElementById('lead-done');
+    if (!form) return;
+    const status = form.querySelector('.status');
+    const button = form.querySelector('button[type=submit]');
+    const MESSAGES = {
+      required: 'שדה חובה',
+      invalid: 'נראה שיש כאן טעות',
+      too_long: 'ארוך מדי',
+    };
+    const FIELD_MSG = {
+      phone: { invalid: 'מספר טלפון לא תקין' },
+      email: { invalid: 'כתובת מייל לא תקינה' },
+      consent: { required: 'צריך לאשר כדי שנוכל לחזור אלייך' },
+    };
+    const showErrors = (errors) => {
+      form.querySelectorAll('.err').forEach((el) => (el.textContent = ''));
+      for (const [field, code] of Object.entries(errors || {})) {
+        const el = form.querySelector(`.err[data-for="${field}"]`);
+        if (el) el.textContent = (FIELD_MSG[field] && FIELD_MSG[field][code]) || MESSAGES[code] || MESSAGES.invalid;
+      }
+    };
+    const localCheck = (d) => {
+      const e = {};
+      if (!d.name || d.name.trim().length < 2) e.name = 'required';
+      const digits = (d.phone || '').replace(/\D/g, '');
+      if (!digits) e.phone = 'required';
+      else if (digits.length < 9 || digits.length > 15) e.phone = 'invalid';
+      if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) e.email = 'invalid';
+      if (!d.consent) e.consent = 'required';
+      return e;
+    };
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const data = {
+        name: (fd.get('name') || '').toString().trim(),
+        phone: (fd.get('phone') || '').toString().trim(),
+        email: (fd.get('email') || '').toString().trim() || undefined,
+        businessName: (fd.get('businessName') || '').toString().trim() || undefined,
+        businessType: (fd.get('businessType') || '').toString().trim() || undefined,
+        message: (fd.get('message') || '').toString().trim() || undefined,
+        consent: fd.get('consent') === 'on',
+        source: 'launch',
+        website: (fd.get('website') || '').toString(),
+      };
+      const errs = localCheck(data);
+      showErrors(errs);
+      if (Object.keys(errs).length) {
+        status.textContent = 'כמעט! חסר משהו בטופס.';
+        return;
+      }
+      button.disabled = true;
+      status.textContent = 'שולחים…';
+      try {
+        const res = await fetch(LEADS_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.ok) {
+          form.hidden = true;
+          done.hidden = false;
+          done.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        if (res.status === 400) {
+          showErrors(body.errors);
+          status.textContent = 'כמעט! חסר משהו בטופס.';
+        } else if (res.status === 429) {
+          status.textContent = 'קיבלנו הרבה פניות ממך בזמן קצר. נסי שוב בעוד שעה, או כתבי לנו בוואטסאפ.';
+        } else {
+          status.textContent = 'משהו השתבש. נסי שוב, או כתבי לנו בוואטסאפ.';
+        }
+      } catch {
+        status.textContent = 'אין חיבור כרגע. נסי שוב, או כתבי לנו בוואטסאפ.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  })();
+</script>
+
+<style>
+  .launch {
+    padding-top: var(--nav-h);
+  }
+  .hero {
+    padding-top: clamp(3rem, 7vw, 5.5rem);
+  }
+  .hero .pill {
+    margin-bottom: 1.1rem;
+  }
+  h1 {
+    font-size: clamp(2.3rem, 6vw, 4rem);
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+    margin-bottom: 1rem;
+    background: var(--grad-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lead {
+    max-width: 58ch;
+  }
+  .offer {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 30rem;
+    margin: 1.6rem 0 1.4rem;
+    padding: 1.2rem 1.4rem;
+    border: 2px solid var(--teal);
+  }
+  .price {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .now {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.8rem, 7vw, 3.6rem);
+    line-height: 1;
+    color: var(--accent-ink);
+  }
+  .cur {
+    font-size: 0.55em;
+    vertical-align: 0.35em;
+    margin-inline-end: 0.08em;
+  }
+  .per {
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .was {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 0.95rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .video-wrap {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    background: var(--navy-deep);
+  }
+  .video-wrap video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--navy-deep);
+  }
+  .video-wrap video.tall {
+    aspect-ratio: 9 / 16;
+    max-height: 82vh;
+    width: auto;
+    max-width: 100%;
+  }
+  .grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    gap: 1rem;
+  }
+  .item {
+    padding: 1.2rem 1.3rem;
+  }
+  .form,
+  .done {
+    padding: clamp(1.1rem, 4vw, 1.8rem);
+  }
+  .item h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.12rem;
+  }
+  .item p {
+    margin: 0;
+    color: var(--text-2);
+  }
+  .narrow {
+    max-width: 46rem;
+  }
+  .form {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 1.4rem;
+    text-align: start;
+    color: var(--text);
+    background: var(--surface);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+  }
+  @media (max-width: 640px) {
+    .row {
+      grid-template-columns: 1fr;
+    }
+  }
+  .field {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .field span {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    font: inherit;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    min-height: 48px;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    outline: 3px solid var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .hp {
+    position: absolute;
+    inset-inline-start: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .consent {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    font-size: 0.95rem;
+    color: var(--text-2);
+  }
+  .consent input {
+    width: 20px;
+    height: 20px;
+    margin-top: 0.15rem;
+    flex: none;
+    accent-color: var(--accent);
+  }
+  .err {
+    color: #c0392b;
+    font-size: 0.85rem;
+    min-height: 0;
+  }
+  .err:empty {
+    display: none;
+  }
+  .submit {
+    justify-self: start;
+    min-height: 52px;
+    font-size: 1.05rem;
+  }
+  .submit[disabled] {
+    opacity: 0.6;
+  }
+  .status {
+    margin: 0;
+    color: var(--text-2);
+    min-height: 1.2em;
+  }
+  .done {
+    margin-top: 1.4rem;
+    text-align: center;
+    color: var(--text);
+    background: var(--surface);
+  }
+  .done h3 {
+    margin: 0 0 0.4rem;
+  }
+  .direct {
+    margin-top: 1.2rem;
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .direct a {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+  }
+</style>
