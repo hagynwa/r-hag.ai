@@ -10,10 +10,11 @@ const LEADS_API = 'https://wapp.r-hag.ai/api/leads';
 const PATH = '/he/launch/';
 
 const VIDEO = {
-  wide: '/launch/hag-ai-features-16x9.mp4',
-  tall: '/launch/hag-ai-features-9x16.mp4',
-  widePoster: '/launch/hag-ai-features-16x9.jpg',
-  tallPoster: '/launch/hag-ai-features-9x16.jpg',
+  // v2: 1080p High@4.1 (wide) and 720p Main@3.1 (tall), so phones decode in hardware and play smoothly.
+  wide: '/launch/hag-ai-features-16x9-v2.mp4',
+  tall: '/launch/hag-ai-features-9x16-v2.mp4',
+  widePoster: '/launch/hag-ai-features-16x9-v2.jpg',
+  tallPoster: '/launch/hag-ai-features-9x16-v2.jpg',
 };
 
 const features = [
@@ -36,9 +37,33 @@ const features = [
   <main id="main" class="launch">
     <section class="section hero">
       <div class="container hero-grid">
-        <div class="hero-copy">
+        <div class="hero-title">
           <span class="pill pill-live">מחיר השקה למצטרפים ראשונים</span>
           <h1>לא מפספסים אף פנייה.</h1>
+        </div>
+        <div class="hero-video">
+          <div class="video-wrap card">
+            <video
+              id="launch-video"
+              autoplay
+              muted
+              loop
+              playsinline
+              controls
+              preload="auto"
+              poster={VIDEO.widePoster}
+              data-wide={VIDEO.wide}
+              data-tall={VIDEO.tall}
+              data-wide-poster={VIDEO.widePoster}
+              data-tall-poster={VIDEO.tallPoster}
+            >
+              <source src={VIDEO.wide} type="video/mp4" />
+              <p>הדפדפן לא מציג וידאו. <a href={VIDEO.wide}>להורדת הסרטון</a></p>
+            </video>
+          </div>
+          <button type="button" class="sound-btn" id="sound-btn">🔊 לצפייה עם קול</button>
+        </div>
+        <div class="hero-body">
           <p class="section-lead lead">
             בוט חכם שעונה ללקוחות שלך בוואטסאפ של העסק, תוך שניות, בעברית, מסביב לשעון. וכשצריך אותך,
             הוא מעביר אלייך.
@@ -52,33 +77,7 @@ const features = [
           </div>
           <div class="actions">
             <a class="btn btn-primary" href="#signup">אני רוצה להצטרף</a>
-            <a class="btn btn-ghost" href="#video">לצפייה בסרטון</a>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="video">
-      <div class="container">
-        <header class="section-head">
-          <p class="eyebrow">ככה זה עובד</p>
-          <h2 class="section-title">דקה אחת, וכל מה שהבוט יודע לעשות</h2>
-        </header>
-        <div class="video-wrap card">
-          <video
-            id="launch-video"
-            controls
-            playsinline
-            preload="metadata"
-            poster={VIDEO.widePoster}
-            data-wide={VIDEO.wide}
-            data-tall={VIDEO.tall}
-            data-wide-poster={VIDEO.widePoster}
-            data-tall-poster={VIDEO.tallPoster}
-          >
-            <source src={VIDEO.wide} type="video/mp4" />
-            <p>הדפדפן לא מציג וידאו. <a href={VIDEO.wide}>להורדת הסרטון</a></p>
-          </video>
         </div>
       </div>
     </section>
@@ -199,10 +198,22 @@ const features = [
       v.classList.toggle('tall', tall);
       v.src = src;
       v.load();
-      if (playing) v.play().catch(() => {});
+      if (playing || v.muted) v.play().catch(() => {});
     };
     apply();
     mq.addEventListener('change', apply);
+    // Autoplay is muted (browsers allow nothing else); one tap restarts it from the start with sound.
+    const sound = document.getElementById('sound-btn');
+    const hideSound = () => sound && (sound.hidden = true);
+    sound?.addEventListener('click', () => {
+      v.muted = false;
+      v.currentTime = 0;
+      v.play().catch(() => {});
+      hideSound();
+    });
+    v.addEventListener('volumechange', () => {
+      if (!v.muted) hideSound();
+    });
   })();
 
   // Sign-up form → the app's public leads endpoint.
@@ -354,7 +365,36 @@ const features = [
     flex-wrap: wrap;
     gap: 0.75rem;
   }
+  .hero-grid {
+    display: grid;
+    gap: 1.4rem 3rem;
+    align-items: start;
+  }
+  .hero-title h1 {
+    margin-bottom: 0;
+  }
+  .hero-body .offer {
+    margin-top: 1.2rem;
+  }
+  @media (min-width: 960px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      grid-template-areas: 'title video' 'body video';
+      grid-template-rows: auto 1fr;
+    }
+    .hero-title {
+      grid-area: title;
+    }
+    .hero-body {
+      grid-area: body;
+    }
+    .hero-video {
+      grid-area: video;
+      align-self: center;
+    }
+  }
   .video-wrap {
+    position: relative;
     padding: 0;
     overflow: hidden;
     display: flex;
@@ -369,9 +409,34 @@ const features = [
   }
   .video-wrap video.tall {
     aspect-ratio: 9 / 16;
-    max-height: 82vh;
+    max-height: 72vh;
     width: auto;
     max-width: 100%;
+  }
+  .video-wrap:has(video.tall) {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .sound-btn {
+    display: block;
+    margin: 0.8rem auto 0;
+    border: 0;
+    border-radius: 999px;
+    padding: 0.5rem 0.95rem;
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #fff;
+    background: var(--navy-deep);
+    box-shadow: 0 4px 16px rgba(6, 25, 47, 0.22);
+    cursor: pointer;
+  }
+  .sound-btn:hover {
+    background: var(--accent-ink);
+  }
+  .sound-btn[hidden] {
+    display: none;
   }
   .grid {
     list-style: none;
