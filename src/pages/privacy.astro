@@ -41,7 +41,7 @@ const mail = `mailto:${contact.email}`;
   <h2 id="website">3. This website</h2>
   <p>
     r-hag.ai is a static website. It does not set cookies, does not use analytics or advertising trackers, and has
-    no forms or user accounts. Two things to be aware of:
+    no user accounts. Things to be aware of:
   </p>
   <ul>
     <li>
@@ -54,6 +54,14 @@ const mail = `mailto:${contact.email}`;
     </li>
   </ul>
   <p>The hosting provider of the website may keep standard server logs (such as IP address and time of request).</p>
+  <p>
+    <strong>Sign-up form.</strong> The <a href="/he/launch/">launch page</a> has a form for businesses that want to join.
+    If you fill it in, we receive the details you enter (name, phone number, and optionally email, business name,
+    business type and a message), together with the time and the page it came from. The form is sent to the Service's
+    server and stored in its database; we receive an email notification with the details. We use these details only to
+    contact you about joining the Service, and only after you tick the consent box. To limit abuse, the server keeps a
+    short-lived, non-reversible hash of the sender's IP address for rate limiting.
+  </p>
 
   <h2 id="data">4. Data we process in the Service</h2>
   <table>
@@ -137,6 +145,7 @@ const mail = `mailto:${contact.email}`;
       <tr><td>Google</td><td>Gemini API, AI model provider that generates agent replies</td><td>Message content, agent settings and knowledge base excerpts needed for a reply</td></tr>
       <tr><td>Supabase</td><td>Database hosting and authentication</td><td>All Service data stored in the database</td></tr>
       <tr><td>Railway</td><td>Application hosting</td><td>Data processed in transit by the application</td></tr>
+      <tr><td>Resend</td><td>Email delivery (login codes, alerts to the business, sign-up notifications to us)</td><td>Recipient email address and the content of the email</td></tr>
       <tr><td>Payment provider (to be named before general availability)</td><td>Card storage, charging and invoicing</td><td>Business billing contact, card data, charges</td></tr>
     </tbody>
   </table>
@@ -145,6 +154,7 @@ const mail = `mailto:${contact.email}`;
   <h2 id="retention">8. Retention</h2>
   <ul>
     <li><strong>Message history</strong> is retained according to the business's settings and its agreement with us, and is deleted when the business's account is closed (see the <a href="/terms/#termination">Terms</a>).</li>
+    <li><strong>Sign-up form details</strong> are deleted within 12 months if you do not become a customer, or earlier if you ask us.</li>
     <li><strong>Test and staging data</strong> is deleted automatically after 7 days.</li>
     <li><strong>Billing records</strong> (usage, charges, invoices) are kept for as long as required by law.</li>
     <li><strong>Account data</strong> is kept while the account is active and deleted after closure, except where we must keep it by law.</li>
